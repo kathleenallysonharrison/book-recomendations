@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>The Book Network — User Test Candidate</title>
+<style>
+:root {
+  --bg:#f7f9fd; --panel:rgba(255,255,255,.94); --panel-solid:#fff; --text:#111827; --muted:#6b7280;
+  --line:#e5e7eb; --blue:#2563eb; --shadow:0 18px 50px rgba(15,23,42,.12);
+  --soft:0 8px 26px rgba(15,23,42,.09); --touch:54px; --stage:#f7f9fd;
+}
+body.dark {
+  --bg:#0f172a; --panel:rgba(15,23,42,.94); --panel-solid:#111827; --text:#f8fafc; --muted:#cbd5e1;
+  --line:#334155; --blue:#93c5fd; --shadow:0 18px 50px rgba(0,0,0,.42);
+  --soft:0 8px 26px rgba(0,0,0,.26); --stage:#0b1120;
+}
+* { box-sizing:border-box; }
+html,body {
+  margin:0; width:100%; height:100%; overflow:hidden; color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:radial-gradient(circle at 25% 10%,#fff 0,#f7f9fd 35%,#edf3fb 100%);
+  -webkit-tap-highlight-color:transparent;
+}
+body.dark { background:radial-gradient(circle at 25% 10%,#1e293b 0,#0f172a 45%,#020617 100%); }
+.app { height:100vh; width:100vw; display:grid; grid-template-columns:minmax(0,1fr) 380px; grid-template-rows:96px minmax(0,1fr) 104px; }
+.header { grid-column:1/3; display:flex; align-items:center; justify-content:space-between; padding:max(16px,env(safe-area-inset-top)) 24px 12px 28px; pointer-events:none; }
+.title h1 { margin:0; font-size:clamp(22px,3vw,30px); letter-spacing:-.03em; }
+.title p { margin:4px 0 0; color:var(--muted); font-size:15px; }
+.segmented { pointer-events:auto; display:flex; gap:4px; padding:5px; border-radius:999px; background:var(--panel); box-shadow:var(--soft); border:1px solid rgba(160,174,192,.22); }
+.segmented button { min-width:104px; min-height:44px; border:0; background:transparent; border-radius:999px; color:var(--muted); font-size:15px; cursor:pointer; }
+.segmented button.active { background:var(--panel-solid); color:var(--text); box-shadow:0 5px 14px rgba(15,23,42,.10); }
+.top-actions { pointer-events:auto; display:flex; gap:12px; align-items:center; }
+.icon-btn,.control-btn { border:1px solid rgba(160,174,192,.32); background:var(--panel); color:var(--text); box-shadow:var(--soft); display:grid; place-items:center; cursor:pointer; user-select:none; }
+.icon-btn { width:var(--touch); height:var(--touch); border-radius:50%; font-size:23px; }
+.icon-label { width:auto; min-width:var(--touch); padding:0 16px; border-radius:999px; font-size:15px; font-weight:700; }
+.icon-btn.active,.control-btn.active { background:#dbeafe; color:#1d4ed8; border-color:#93c5fd; }
+body.dark .icon-btn.active, body.dark .control-btn.active { background:#1e3a8a; color:#dbeafe; }
+.search-box { position:relative; width:0; max-width:0; overflow:hidden; transition:180ms ease; }
+.search-box.open { width:280px; max-width:280px; }
+.search-box input, .recommend input { width:100%; min-height:var(--touch); border-radius:999px; border:1px solid var(--line); padding:0 52px 0 18px; font-size:17px; outline:none; box-shadow:var(--soft); background:var(--panel-solid); color:var(--text); }
+.stage { grid-column:1; grid-row:2; position:relative; overflow:hidden; touch-action:none; background:transparent; }
+#network { width:100%; height:100%; display:block; touch-action:none; cursor:grab; }
+#network.dragging { cursor:grabbing; }
+.sidebar { grid-column:2; grid-row:2/4; padding:10px 20px 24px 0; min-width:0; }
+.card { height:100%; background:var(--panel); border:1px solid rgba(160,174,192,.25); border-radius:24px; box-shadow:var(--shadow); overflow:hidden; backdrop-filter:blur(18px); display:flex; flex-direction:column; }
+.card-header { padding:18px 18px 12px; display:flex; justify-content:space-between; align-items:center; }
+.card-title { margin:0; font-size:19px; font-weight:800; }
+.card-scroll { overflow-y:auto; -webkit-overflow-scrolling:touch; padding:0 18px 20px; }
+.empty { height:100%; display:grid; place-items:center; padding:30px; text-align:center; color:var(--muted); }
+.empty strong { display:block; color:var(--text); font-size:22px; margin-bottom:8px; }
+.book-title { font-size:25px; line-height:1.08; letter-spacing:-.03em; margin:4px 0 6px; }
+.author { color:var(--blue); font-size:17px; margin-bottom:14px; }
+.pill-row { display:flex; flex-wrap:wrap; gap:7px; margin:12px 0 4px; }
+.pill { display:inline-flex; align-items:center; min-height:34px; padding:0 12px; border-radius:999px; background:rgba(148,163,184,.15); color:var(--text); font-size:13px; }
+.meta-list { display:grid; gap:10px; }
+.meta { display:grid; grid-template-columns:34px 1fr; gap:10px; align-items:start; padding:10px 0; border-top:1px solid var(--line); }
+.meta-icon { width:30px; height:30px; border-radius:9px; display:grid; place-items:center; background:rgba(148,163,184,.15); font-size:16px; }
+.meta label { display:block; color:var(--muted); font-size:13px; margin-bottom:2px; }
+.meta .value { font-size:15px; line-height:1.35; }
+.controls { position:absolute; left:18px; top:18px; display:flex; flex-direction:column; gap:10px; z-index:5; }
+.control-btn { width:var(--touch); height:var(--touch); border-radius:16px; font-size:22px; }
+.help-toast { position:absolute; left:50%; bottom:28px; transform:translateX(-50%); background:var(--panel); border:1px solid rgba(160,174,192,.25); border-radius:18px; box-shadow:var(--soft); padding:14px 20px; display:flex; gap:14px; align-items:center; z-index:4; pointer-events:none; }
+.help-toast .finger { font-size:32px; } .help-toast strong { display:block; font-size:16px; margin-bottom:2px; } .help-toast span { color:var(--muted); font-size:13px; }
+.legend { grid-column:1; grid-row:3; padding:10px 20px 18px 26px; pointer-events:none; }
+.legend-inner { height:100%; background:var(--panel); border:1px solid rgba(160,174,192,.25); border-radius:18px; box-shadow:var(--soft); display:grid; grid-template-columns:1fr 1.3fr 1fr; align-items:center; gap:24px; padding:10px 28px; font-size:13px; }
+.legend-title { font-weight:700; margin-bottom:7px; }
+.size-demo,.cluster-dots { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+.dotdemo,.cluster-dot { border-radius:50%; } .dotdemo { background:#9ca3af; } .cluster-dot { width:20px; height:20px; }
+.connection-demo { display:grid; grid-template-columns:1fr 1fr; gap:8px; color:var(--muted); }
+.connection-line { height:2px; background:linear-gradient(90deg,#d1d5db,#6b7280); grid-column:1/3; }
+.bottom-nav { display:none; }
+
+.list-view,.recommend-view { position:absolute; inset:12px; z-index:15; display:none; overflow:auto; -webkit-overflow-scrolling:touch; background:var(--panel); border:1px solid rgba(160,174,192,.25); border-radius:24px; box-shadow:var(--shadow); padding:20px; }
+.list-view.open,.recommend-view.open { display:block; }
+.list-head { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; margin-bottom:12px; }
+.list-view h2,.recommend-view h2 { margin:0 0 8px; }
+.book-table,.rec-table { width:100%; border-collapse:collapse; font-size:14px; }
+.book-table th,.rec-table th { text-align:left; position:sticky; top:0; background:var(--panel-solid); z-index:1; border-bottom:2px solid var(--line); padding:10px; cursor:pointer; }
+.book-table td,.rec-table td { border-bottom:1px solid var(--line); padding:10px; vertical-align:top; }
+.book-table tr { cursor:pointer; }
+.book-table tr:hover { background:rgba(148,163,184,.12); }
+.recommend { display:grid; grid-template-columns:1fr 1fr auto; gap:10px; margin:14px 0; align-items:center; }
+.primary { min-height:48px; border:0; border-radius:14px; background:#2563eb; color:white; padding:0 18px; font-weight:700; cursor:pointer; }
+.secondary { min-height:44px; border:1px solid var(--line); border-radius:14px; background:var(--panel-solid); color:var(--text); padding:0 14px; cursor:pointer; }
+.warning { color:#92400e; background:#fef3c7; border:1px solid #fde68a; padding:10px 12px; border-radius:14px; font-size:14px; margin:10px 0; }
+body.dark .warning { color:#fde68a; background:#451a03; border-color:#92400e; }
+
+.tutorial { position:fixed; inset:0; z-index:50; display:none; pointer-events:none; }
+.tutorial.open { display:block; }
+.tutorial-backdrop { position:absolute; inset:0; background:rgba(15,23,42,.14); pointer-events:none; }
+.tutorial-card {
+  position:absolute;
+  width:min(440px,calc(100vw - 28px));
+  max-height:calc(100vh - 28px);
+  overflow:auto;
+  -webkit-overflow-scrolling:touch;
+  background:var(--panel);
+  color:var(--text);
+  border:1px solid rgba(160,174,192,.34);
+  border-radius:24px;
+  box-shadow:var(--shadow);
+  padding:18px;
+  pointer-events:auto;
+  backdrop-filter:blur(18px);
+}
+.tutorial-card h2 { margin:0 0 8px; font-size:22px; }
+.tutorial-card p { color:var(--muted); line-height:1.38; margin:8px 0; }
+.tutorial-actions { display:flex; justify-content:space-between; gap:10px; margin-top:14px; flex-wrap:wrap; }
+.tutorial-actions button { min-height:46px; border-radius:14px; padding:0 14px; cursor:pointer; font-weight:800; }
+.tutorial-next { border:0; background:#2563eb; color:white; }
+.tutorial-prev { border:1px solid #d6a100; background:#fef3c7; color:#713f12; }
+body.dark .tutorial-prev { background:#422006; color:#fde68a; border-color:#a16207; }
+.tutorial-skip { border:0; background:#dc2626; color:white; }
+.flash-attention { animation: flashAttention .55s ease-in-out 0s 4; }
+@keyframes flashAttention { 0%,100%{transform:scale(1); box-shadow:var(--soft);} 50%{transform:scale(1.08); box-shadow:0 0 0 6px rgba(245,158,11,.38), var(--shadow);} }
+.size-small { background:#dbeafe !important; color:#1d4ed8 !important; border-color:#93c5fd !important; }
+.size-medium { background:#dcfce7 !important; color:#166534 !important; border-color:#86efac !important; }
+.size-large { background:#fef3c7 !important; color:#92400e !important; border-color:#fbbf24 !important; }
+.demo-gesture { height:92px; margin:10px 0; border-radius:18px; background:rgba(148,163,184,.12); position:relative; overflow:hidden; }
+.finger-dot { position:absolute; width:34px; height:34px; border-radius:50%; background:#2563eb; opacity:.85; top:29px; animation:pinch 1.6s ease-in-out infinite; }
+.finger-dot.two { right:30%; animation-name:pinch2; }
+.finger-dot.one { left:30%; }
+@keyframes pinch { 0%,100%{transform:translateX(0)} 50%{transform:translateX(34px)} }
+@keyframes pinch2 { 0%,100%{transform:translateX(0)} 50%{transform:translateX(-34px)} }
+.highlight-ring { position:fixed; z-index:55; border:4px solid #f59e0b; border-radius:22px; box-shadow:0 0 0 9999px rgba(15,23,42,.18); pointer-events:none; display:none; }
+
+svg .cluster-halo { opacity:.11; }
+svg .cluster-label { font-weight:800; font-size:15px; paint-order:stroke; stroke:rgba(255,255,255,.9); stroke-width:5px; stroke-linejoin:round; }
+body.dark svg .cluster-label { stroke:rgba(15,23,42,.88); }
+svg .cluster-number { font-weight:800; fill:white; font-size:14px; }
+svg .edge { stroke:#94a3b8; stroke-opacity:.20; fill:none; pointer-events:none; }
+svg .edge.cross { stroke:#64748b; stroke-opacity:.32; stroke-dasharray:4 5; }
+svg .node { stroke:white; stroke-width:2.1; cursor:pointer; filter:drop-shadow(0 2px 4px rgba(15,23,42,.18)); }
+body.dark svg .node { stroke:#0f172a; }
+svg .node-hit { fill:rgba(255,255,255,0.001); cursor:pointer; pointer-events:all; }
+svg .node.selected { stroke:#111827; stroke-width:4; }
+body.dark svg .node.selected { stroke:#f8fafc; }
+svg .node.dim, svg .node-label.dim { opacity:.14; } svg .edge.dim { opacity:.04; }
+svg .node-label { font-size:11px; font-weight:650; fill:var(--text); paint-order:stroke; stroke:var(--panel-solid); stroke-width:3px; stroke-linejoin:round; pointer-events:none; }
+.center-node { fill:#111827; filter:drop-shadow(0 10px 20px rgba(15,23,42,.28)); }
+body.dark .center-node { fill:#e5e7eb; }
+.center-text { fill:white; font-weight:800; font-size:15px; text-anchor:middle; }
+body.dark .center-text { fill:#0f172a; }
+
+@media (max-width:980px) {
+  .app { grid-template-columns:1fr; grid-template-rows:84px minmax(0,1fr) 76px; }
+  .header { grid-column:1; padding:max(12px,env(safe-area-inset-top)) 14px 8px; }
+  .segmented { display:none; } .title h1 { font-size:22px; } .title p { font-size:13px; }
+  .icon-label { padding:0 12px; font-size:13px; }
+  .sidebar { position:fixed; right:10px; left:10px; bottom:84px; height:min(58vh,560px); padding:0; z-index:20; transform:translateY(calc(100% + 110px)); transition:transform 220ms ease; }
+  .sidebar.open { transform:translateY(0); }
+  .legend { display:none; }
+  .bottom-nav { display:flex; grid-column:1; grid-row:3; align-items:center; justify-content:space-around; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--line); backdrop-filter:blur(16px); }
+  .bottom-nav button { min-width:58px; height:52px; border:0; background:transparent; border-radius:16px; font-size:11px; color:var(--muted); }
+  .bottom-nav button.active { background:#eaf1ff; color:#2563eb; font-weight:700; }
+  body.dark .bottom-nav button.active { background:#1e3a8a; color:#dbeafe; }
+  .help-toast { bottom:92px; max-width:calc(100vw - 40px); }
+  .controls { left:10px; top:12px; gap:8px; } .control-btn { width:48px; height:48px; }
+  .search-box.open { position:fixed; top:calc(74px + env(safe-area-inset-top)); left:12px; right:12px; width:auto; max-width:none; z-index:30; }
+  .list-view,.recommend-view { inset:8px; bottom:86px; }
+  .book-table { font-size:13px; }
+  .book-table th:nth-child(4), .book-table td:nth-child(4), .book-table th:nth-child(5), .book-table td:nth-child(5) { display:none; }
+  .recommend { grid-template-columns:1fr; }
+}
+
+
+/* Prevent overlapping tutorial/action commands during user testing */
+body.action-running button:not(.tutorial-skip):not(.tutorial-prev):not(.tutorial-next) {
+  pointer-events: none !important;
+  opacity: 0.62;
+  cursor: wait !important;
+}
+button.tap-cooldown {
+  pointer-events: none !important;
+  opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header class="header">
+  <div class="title"><h1>The Book Network</h1><p>148 books · 9 clusters · tap nodes for details</p></div>
+  <div class="segmented">
+    <button class="active" data-mode="clusters">Clusters</button>
+    <button data-mode="names">Names</button>
+    <button data-mode="list">Books as List</button>
+  </div>
+  <div class="top-actions">
+    <div class="search-box" id="searchBox"><input id="searchInput" type="search" placeholder="Search books or authors…" /><button id="clearSearchBtn" title="Clear search" style="position:absolute;right:8px;top:8px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(148,163,184,.18);color:var(--text);font-size:20px;">×</button></div>
+    <button class="icon-btn" id="infoBtn" title="Replay tutorial">ⓘ</button>
+    <button class="icon-btn" id="themeBtn" title="Dark mode">◐</button>
+    <button class="icon-btn icon-label" id="recommendBtn" title="Add recommendation">＋ Add</button>
+    <button class="icon-btn" id="searchBtn" title="Search">⌕</button>
+  </div>
+</header>
+
+<main class="stage">
+  <div class="controls">
+    <button class="control-btn" id="zoomIn" title="Zoom in">＋</button>
+    <button class="control-btn" id="zoomOut" title="Zoom out">−</button>
+    <button class="control-btn" id="fitView" title="Fit view">◎</button>
+    <button class="control-btn" id="nodeSizeBtn" title="Change node size">●</button>
+    <button class="control-btn" id="resetView" title="Reset">↻</button>
+  </div>
+  <svg id="network" aria-label="Interactive book network"></svg>
+  <div class="list-view" id="listView"></div>
+  <div class="recommend-view" id="recommendView"></div>
+  <div class="help-toast" id="helpToast"><div class="finger">☝️</div><div><strong>Tap a node to see details</strong><span>Made with ❤️ for mrs. Nancy Elgie (Nana)</span></div></div>
+</main>
+
+<aside class="sidebar" id="sidebar">
+  <section class="card">
+    <div class="card-header"><h2 class="card-title">Book Details</h2><button class="icon-btn" id="closePanel" style="width:44px;height:44px;box-shadow:none;">×</button></div>
+    <div class="card-scroll" id="detailPanel"><div class="empty"><div><strong>Select a book</strong>Tap any circle to view details. Use the Names view to show labels for all visible books.</div></div></div>
+  </section>
+</aside>
+
+<section class="legend">
+  <div class="legend-inner">
+    <div><div class="legend-title">Node size = influence + bridge score</div><div class="size-demo"><span>Low</span><span class="dotdemo" style="width:10px;height:10px;"></span><span class="dotdemo" style="width:16px;height:16px;"></span><span class="dotdemo" style="width:24px;height:24px;"></span><span class="dotdemo" style="width:32px;height:32px;"></span><span>High</span></div></div>
+    <div><div class="legend-title">Cluster colors</div><div class="cluster-dots" id="legendDots"></div></div>
+    <div><div class="legend-title">Connections</div><div class="connection-demo"><span>Topic link</span><span style="text-align:right;">Bridge link</span><div class="connection-line"></div></div></div>
+  </div>
+</section>
+
+<nav class="bottom-nav">
+  <button class="active" id="navNetwork">☍<br>Clusters</button>
+  <button id="navNames">Aa<br>Names</button>
+  <button id="navList">☷<br>List</button>
+  <button id="navRec">＋<br>Add</button>
+  <button id="navHelp">?<br>Help</button>
+</nav>
+</div>
+
+<div class="tutorial" id="tutorial">
+  <div class="tutorial-backdrop"></div>
+  <div class="highlight-ring" id="highlightRing"></div>
+  <div class="tutorial-card" id="tutorialCard">
+    <h2 id="tutTitle"></h2>
+    <div id="tutBody"></div>
+    <div class="tutorial-actions">
+      <button class="tutorial-skip" id="tutSkip">End tutorial</button>
+      <button class="tutorial-prev" id="tutPrev">Previous tip</button>
+      <button class="tutorial-next" id="tutNext">Next tip</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {"books": [{"id": 0, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Selfish Gene", "author": "Richard Dawkins", "authorSort": "dawkins", "year": 1976, "topic": "Evolution", "thesis": "Genes drive evolution through selection", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "1;4;5", "keywords": "evolution; through; selection", "influence": 5, "bridge": 3, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 1, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Blind Watchmaker", "author": "Richard Dawkins", "authorSort": "dawkins", "year": 1986, "topic": "Evolution", "thesis": "Complexity arises without design", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "1;5;6;8", "keywords": "evolution; complexity; arises; without; design", "influence": 4, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 2, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Red Queen", "author": "Matt Ridley", "authorSort": "ridley", "year": 1993, "topic": "Evolution", "thesis": "Sex accelerates adaptation", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "evolution; accelerates; adaptation", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 3, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "Genome", "author": "Matt Ridley", "authorSort": "ridley", "year": 1999, "topic": "Genetics", "thesis": "Human history written in genes", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "genetics; evolution; history; written", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 4, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "Behave", "author": "Robert Sapolsky", "authorSort": "sapolsky", "year": 2017, "topic": "Behavior", "thesis": "Behavior emerges across timescales", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "1;2;5;8;9", "keywords": "behavior; evolution; emerges; across; timescales", "influence": 5, "bridge": 5, "practicality": 2, "senior": 4, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 5, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Righteous Mind", "author": "Jonathan Haidt", "authorSort": "haidt", "year": 2012, "topic": "Morality", "thesis": "Intuition precedes moral reasoning", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "1;5;6;8", "keywords": "morality; evolution; intuition; precedes; reasoning", "influence": 4, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 6, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The WEIRDest People in the World", "author": "Joseph Henrich", "authorSort": "henrich", "year": 2020, "topic": "Culture", "thesis": "Institutions shaped unusual psychology", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "culture; evolution; institutions; shaped; unusual; psychology", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 3, "color": "#5FA23B"}, {"id": 7, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "Consilience", "author": "E. O. Wilson", "authorSort": "wilson", "year": 1998, "topic": "Unified science", "thesis": "Knowledge forms a connected whole", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "unified science; evolution; knowledge; connected", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 8, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "Sociobiology", "author": "E. O. Wilson", "authorSort": "wilson", "year": 1975, "topic": "Evolutionary behavior", "thesis": "Social behavior has biological roots", "difficulty": "Intermediate", "evidence": "Academic / technical", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "evolutionary behavior; evolution; social; behavior; biological", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 9, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Blank Slate", "author": "Steven Pinker", "authorSort": "pinker", "year": 2002, "topic": "Human nature", "thesis": "Human minds are not blank", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "human nature; evolution", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 4, "color": "#5FA23B"}, {"id": 10, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Evolution of Desire", "author": "David Buss", "authorSort": "buss", "year": 1994, "topic": "Mate choice", "thesis": "Mating preferences evolved adaptively", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "mate choice; evolution; mating; preferences; evolved; adaptively", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 11, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "Mothers and Others", "author": "Sarah Hrdy", "authorSort": "hrdy", "year": 2009, "topic": "Cooperation", "thesis": "Cooperative childcare shaped humanity", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "cooperation; evolution; cooperative; childcare; shaped; humanity", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 12, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "Chimpanzee Politics", "author": "Frans de Waal", "authorSort": "waal", "year": 1982, "topic": "Primates", "thesis": "Politics predates civilization", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "primates; evolution; politics; predates; civilization", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 13, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Bonobo and the Atheist", "author": "Frans de Waal", "authorSort": "waal", "year": 2013, "topic": "Morality", "thesis": "Morality predates religion", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "morality; evolution; predates; religion", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 14, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Thinking, Fast and Slow", "author": "Daniel Kahneman", "authorSort": "kahneman", "year": 2011, "topic": "Cognition", "thesis": "Two systems govern judgment", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;3;5;8", "keywords": "cognition; decision making; systems; govern; judgment", "influence": 5, "bridge": 5, "practicality": 3, "senior": 4, "ai": 4, "education": 4, "controversy": 1, "color": "#2563EB"}, {"id": 15, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Superforecasting", "author": "Philip Tetlock and Dan Gardner", "authorSort": "tetlock", "year": 2015, "topic": "Forecasting", "thesis": "Prediction skill can improve", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;3;4;8", "keywords": "forecasting; decision making; prediction; improve", "influence": 4, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 16, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "The Signal and the Noise", "author": "Nate Silver", "authorSort": "silver", "year": 2012, "topic": "Statistics", "thesis": "Separate signal from randomness", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;3;4;8", "keywords": "statistics; decision making; separate; signal; randomness", "influence": 4, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 17, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Against the Gods", "author": "Peter Bernstein", "authorSort": "bernstein", "year": 1996, "topic": "Risk", "thesis": "Risk can be quantified", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "risk; decision making; quantified", "influence": 3, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 18, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "How to Measure Anything", "author": "Douglas Hubbard", "authorSort": "hubbard", "year": 2007, "topic": "Measurement", "thesis": "Almost anything is measurable", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "measurement; decision making; almost; anything; measurable", "influence": 3, "bridge": 4, "practicality": 5, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 19, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Forecasting: Principles and Practice", "author": "Rob Hyndman and George Athanasopoulos", "authorSort": "hyndman", "year": 2013, "topic": "Forecasting", "thesis": "Forecasting is systematic and testable", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "forecasting; decision making; systematic; testable", "influence": 3, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 20, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "The Black Swan", "author": "Nassim Nicholas Taleb", "authorSort": "taleb", "year": 2007, "topic": "Uncertainty", "thesis": "Rare events dominate outcomes", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "uncertainty; decision making; events; dominate; outcomes", "influence": 5, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 4, "color": "#2563EB"}, {"id": 21, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Fooled by Randomness", "author": "Nassim Nicholas Taleb", "authorSort": "taleb", "year": 2001, "topic": "Probability", "thesis": "Luck often masquerades as skill", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "probability; decision making; masquerades", "influence": 3, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 22, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Risk Savvy", "author": "Gerd Gigerenzer", "authorSort": "gigerenzer", "year": 2014, "topic": "Decision making", "thesis": "Good heuristics beat complexity", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "decision making; heuristics; complexity", "influence": 3, "bridge": 4, "practicality": 5, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 23, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Thinking in Bets", "author": "Annie Duke", "authorSort": "duke", "year": 2018, "topic": "Decisions", "thesis": "Decisions resemble probabilistic bets", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "decisions; decision making; resemble; probabilistic", "influence": 3, "bridge": 4, "practicality": 5, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 24, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Decision Analysis", "author": "Howard Raiffa", "authorSort": "raiffa", "year": 1968, "topic": "Decision theory", "thesis": "Rational choices under uncertainty", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Deepening", "relatedClusters": "2;3;4;8", "keywords": "decision theory; decision making; rational; choices; uncertainty", "influence": 3, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 25, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "The Book of Why", "author": "Judea Pearl and Dana Mackenzie", "authorSort": "pearl", "year": 2018, "topic": "Causality", "thesis": "Correlation differs from causation", "difficulty": "Advanced", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;3;4", "keywords": "causality; correlation; differs; causation", "influence": 5, "bridge": 5, "practicality": 3, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 26, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "Everybody Lies", "author": "Seth Stephens-Davidowitz", "authorSort": "stephens-davidowitz", "year": 2017, "topic": "Big data", "thesis": "Searches reveal hidden behavior", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4", "keywords": "big data; causality; searches; reveal; hidden; behavior", "influence": 3, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 27, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "Freakonomics", "author": "Steven Levitt and Stephen Dubner", "authorSort": "levitt", "year": 2005, "topic": "Incentives", "thesis": "Incentives explain surprising outcomes", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "2;3;4", "keywords": "incentives; causality; explain; surprising; outcomes", "influence": 5, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 3, "color": "#8B5CF6"}, {"id": 28, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "Regression and Other Stories", "author": "Andrew Gelman and Jennifer Hill", "authorSort": "gelman", "year": 2020, "topic": "Statistics", "thesis": "Models require careful interpretation", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Deepening", "relatedClusters": "2;3;4", "keywords": "statistics; causality; models; require; careful; interpretation", "influence": 3, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 29, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "Statistical Rethinking", "author": "Richard McElreath", "authorSort": "mcelreath", "year": 2015, "topic": "Bayesian inference", "thesis": "Models express uncertainty explicitly", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Deepening", "relatedClusters": "2;3;4", "keywords": "bayesian inference; causality; models; express; uncertainty; explicitly", "influence": 3, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 30, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "The Art of Statistics", "author": "David Spiegelhalter", "authorSort": "spiegelhalter", "year": 2019, "topic": "Statistics", "thesis": "Statistics clarifies uncertainty", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "2;3;4", "keywords": "statistics; causality; clarifies; uncertainty", "influence": 3, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 31, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "The Information", "author": "James Gleick", "authorSort": "gleick", "year": 2011, "topic": "Information theory", "thesis": "Information shapes modern civilization", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "3;4;5;7", "keywords": "information theory; information; shapes; modern; civilization", "influence": 5, "bridge": 5, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 32, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Chaos", "author": "James Gleick", "authorSort": "gleick", "year": 1987, "topic": "Complexity", "thesis": "Deterministic systems appear random", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "3;4;5;7", "keywords": "complexity; information; deterministic; systems; appear; random", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 33, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Gödel, Escher, Bach", "author": "Douglas Hofstadter", "authorSort": "hofstadter", "year": 1979, "topic": "Cognition", "thesis": "Minds emerge from self-reference", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "3;4;5;7", "keywords": "cognition; information; emerge; reference", "influence": 5, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 34, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Sync", "author": "Steven Strogatz", "authorSort": "strogatz", "year": 2003, "topic": "Complex systems", "thesis": "Synchronization emerges naturally", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "3;4;5;7", "keywords": "complex systems; information; synchronization; emerges; naturally", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 35, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "The Beginning of Infinity", "author": "David Deutsch", "authorSort": "deutsch", "year": 2011, "topic": "Epistemology", "thesis": "Knowledge growth is unbounded", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "4;6;7", "keywords": "epistemology; information; knowledge; growth; unbounded", "influence": 4, "bridge": 5, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 36, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "The Alignment Problem", "author": "Brian Christian", "authorSort": "christian", "year": 2020, "topic": "AI", "thesis": "Machines inherit human biases", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "2;4;5;7", "keywords": "ai; information; machines; inherit; biases", "influence": 4, "bridge": 4, "practicality": 2, "senior": 2, "ai": 5, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 37, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Complexity", "author": "Melanie Mitchell", "authorSort": "mitchell", "year": 2009, "topic": "Complexity", "thesis": "Emergence arises from interactions", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "3;4;5;7", "keywords": "complexity; information; emergence; arises; interactions", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 38, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Artificial Intelligence", "author": "Melanie Mitchell", "authorSort": "mitchell", "year": 2019, "topic": "AI", "thesis": "Intelligence remains poorly understood", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "ai; information; intelligence; remains; poorly; understood", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 5, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 39, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Hidden Order", "author": "John Holland", "authorSort": "holland", "year": 1995, "topic": "Complex systems", "thesis": "Adaptive systems self-organize", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "3;4;5;7", "keywords": "complex systems; information; adaptive; systems; organize", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 40, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "At Home in the Universe", "author": "Stuart Kauffman", "authorSort": "kauffman", "year": 1995, "topic": "Emergence", "thesis": "Order emerges spontaneously", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "emergence; information; emerges; spontaneously", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 41, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Incomplete Nature", "author": "Terrence Deacon", "authorSort": "deacon", "year": 2011, "topic": "Meaning", "thesis": "Mind emerges from absence constraints", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "1;4;5", "keywords": "meaning; information; emerges; absence; constraints", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 42, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Order Out of Chaos", "author": "Ilya Prigogine and Isabelle Stengers", "authorSort": "prigogine", "year": 1984, "topic": "Thermodynamics", "thesis": "Disorder can generate structure", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Deepening", "relatedClusters": "3;4;5;7", "keywords": "thermodynamics; information; disorder; generate; structure", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 43, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "A Mind at Play", "author": "Jimmy Soni and Rob Goodman", "authorSort": "soni", "year": 2017, "topic": "Information theory", "thesis": "Shannon transformed communication science", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "information theory; information; shannon; transformed; communication; science", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 44, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Why We Sleep", "author": "Matthew Walker", "authorSort": "walker", "year": 2017, "topic": "Sleep", "thesis": "Sleep supports cognition and health", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "sleep; neuroscience and cognition; supports; cognition; health", "influence": 4, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 4, "color": "#14B8A6"}, {"id": 45, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Incognito", "author": "David Eagleman", "authorSort": "eagleman", "year": 2011, "topic": "Consciousness", "thesis": "Most cognition is unconscious", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "consciousness; neuroscience and cognition; cognition; unconscious", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 46, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "The Tell-Tale Brain", "author": "V. S. Ramachandran", "authorSort": "ramachandran", "year": 2011, "topic": "Neurology", "thesis": "Brain disorders reveal cognition", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "neurology; neuroscience and cognition; disorders; reveal; cognition", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 47, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "The Man Who Mistook His Wife for a Hat", "author": "Oliver Sacks", "authorSort": "sacks", "year": 1985, "topic": "Clinical neurology", "thesis": "Patients illuminate brain function", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "clinical neurology; neuroscience and cognition; patients; illuminate; function", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 48, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Descartes' Error", "author": "Antonio Damasio", "authorSort": "damasio", "year": 1994, "topic": "Emotion", "thesis": "Emotion guides rationality", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "emotion; neuroscience and cognition; guides; rationality", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 49, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Consciousness and the Brain", "author": "Stanislas Dehaene", "authorSort": "dehaene", "year": 2014, "topic": "Consciousness", "thesis": "Conscious access is measurable", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "consciousness; neuroscience and cognition; conscious; access; measurable", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 50, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Who's in Charge?", "author": "Michael Gazzaniga", "authorSort": "gazzaniga", "year": 2011, "topic": "Agency", "thesis": "Free will emerges socially", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "agency; neuroscience and cognition; emerges; socially", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 51, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Being You", "author": "Anil Seth", "authorSort": "seth", "year": 2021, "topic": "Consciousness", "thesis": "Consciousness is controlled hallucination", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "consciousness; neuroscience and cognition; controlled; hallucination", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 52, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "How Emotions Are Made", "author": "Lisa Feldman Barrett", "authorSort": "barrett", "year": 2017, "topic": "Emotion", "thesis": "Emotions are constructed predictions", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "emotion; neuroscience and cognition; emotions; constructed; predictions", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 53, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Sapiens", "author": "Yuval Noah Harari", "authorSort": "harari", "year": 2011, "topic": "Civilization", "thesis": "Shared myths enable cooperation", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "1;6;7", "keywords": "civilization; shared; enable; cooperation", "influence": 5, "bridge": 3, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 4, "color": "#F43F5E"}, {"id": 54, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Guns, Germs, and Steel", "author": "Jared Diamond", "authorSort": "diamond", "year": 1997, "topic": "History", "thesis": "Geography shaped civilizations", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "history; civilization; geography; shaped; civilizations", "influence": 5, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 4, "color": "#F43F5E"}, {"id": 55, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "The Origins of Political Order", "author": "Francis Fukuyama", "authorSort": "fukuyama", "year": 2011, "topic": "Institutions", "thesis": "States evolved through competition", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "institutions; civilization; states; evolved; through; competition", "influence": 4, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 56, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "The Better Angels of Our Nature", "author": "Steven Pinker", "authorSort": "pinker", "year": 2011, "topic": "Violence", "thesis": "Violence declined historically", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "violence; civilization; declined; historically", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 4, "color": "#F43F5E"}, {"id": 57, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Factfulness", "author": "Hans Rosling", "authorSort": "rosling", "year": 2018, "topic": "Development", "thesis": "World improves more than perceived", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "1;2;6;7;9", "keywords": "development; civilization; improves; perceived", "influence": 4, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 58, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Why Nations Fail", "author": "Daron Acemoglu and James Robinson", "authorSort": "acemoglu", "year": 2012, "topic": "Institutions", "thesis": "Institutions drive prosperity", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "institutions; civilization; prosperity", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 59, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Seeing Like a State", "author": "James C. Scott", "authorSort": "scott", "year": 1998, "topic": "Governance", "thesis": "Simplification causes policy failures", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "governance; civilization; simplification; causes; policy; failures", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 60, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Energy and Civilization", "author": "Vaclav Smil", "authorSort": "smil", "year": 2017, "topic": "Energy", "thesis": "Energy underlies civilization", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Deepening", "relatedClusters": "1;2;6;7;9", "keywords": "energy; civilization; underlies", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 61, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "Civilization", "author": "Niall Ferguson", "authorSort": "ferguson", "year": 2011, "topic": "History", "thesis": "Institutions shaped Western success", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "history; civilization; institutions; shaped; western; success", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 62, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "A Brief History of Time", "author": "Stephen Hawking", "authorSort": "hawking", "year": 1988, "topic": "Cosmology", "thesis": "Universe follows discoverable laws", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "1;4;6;7", "keywords": "cosmology; scientific worldviews and science communication; universe; follows; discoverable", "influence": 5, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 63, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "Surely You're Joking, Mr. Feynman!", "author": "Richard Feynman", "authorSort": "feynman", "year": 1985, "topic": "Science culture", "thesis": "Curiosity drives discovery", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "science culture; scientific worldviews and science communication; curiosity; drives; discovery", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 64, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "A Short History of Nearly Everything", "author": "Bill Bryson", "authorSort": "bryson", "year": 2003, "topic": "Science history", "thesis": "Science built modern understanding", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "science history; scientific worldviews and science communication; science; modern; understanding", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 65, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "Outliers", "author": "Malcolm Gladwell", "authorSort": "gladwell", "year": 2008, "topic": "Success", "thesis": "Opportunity shapes achievement", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "success; scientific worldviews and science communication; opportunity; shapes; achievement", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 3, "color": "#A16207"}, {"id": 66, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "Cosmos", "author": "Carl Sagan", "authorSort": "sagan", "year": 1980, "topic": "Science", "thesis": "Humanity is part of cosmos", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "science; scientific worldviews and science communication; humanity; cosmos", "influence": 5, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 67, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "The Demon-Haunted World", "author": "Carl Sagan", "authorSort": "sagan", "year": 1995, "topic": "Skepticism", "thesis": "Scientific thinking counters superstition", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "skepticism; scientific worldviews and science communication; scientific; thinking; counters; superstition", "influence": 5, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 68, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "The Big Picture", "author": "Sean Carroll", "authorSort": "carroll", "year": 2016, "topic": "Naturalism", "thesis": "Physics supports coherent worldview", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "naturalism; scientific worldviews and science communication; physics; supports; coherent; worldview", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 69, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "The Drunkard's Walk", "author": "Leonard Mlodinow", "authorSort": "mlodinow", "year": 2008, "topic": "Probability", "thesis": "Randomness shapes everyday life", "difficulty": "Introductory", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "probability; scientific worldviews and science communication; randomness; shapes; everyday", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 70, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Make It Stick", "author": "Peter Brown, Henry Roediger III, and Mark McDaniel", "authorSort": "brown", "year": 2014, "topic": "Learning", "thesis": "Retrieval practice beats rereading", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;5;8", "keywords": "learning; retrieval; practice; rereading", "influence": 4, "bridge": 3, "practicality": 5, "senior": 4, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 71, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "How We Learn", "author": "Benedict Carey", "authorSort": "carey", "year": 2014, "topic": "Memory", "thesis": "Learning benefits from difficulty", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "memory; learning; benefits; difficulty", "influence": 3, "bridge": 5, "practicality": 4, "senior": 4, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 72, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Why Don't Students Like School?", "author": "Daniel Willingham", "authorSort": "willingham", "year": 2009, "topic": "Cognition", "thesis": "Thinking requires prior knowledge", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "cognition; learning; thinking; requires; knowledge", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 73, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Powerful Teaching", "author": "Pooja Agarwal and Patrice Bain", "authorSort": "agarwal", "year": 2019, "topic": "Teaching", "thesis": "Retrieval transforms learning", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "teaching; learning; retrieval; transforms", "influence": 3, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 74, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "How Learning Happens", "author": "Paul Kirschner and Carl Hendrick", "authorSort": "kirschner", "year": 2020, "topic": "Education", "thesis": "Cognitive science should guide teaching", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "education; learning; cognitive; science; should; teaching", "influence": 3, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 75, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Why Knowledge Matters", "author": "E. D. Hirsch Jr.", "authorSort": "jr.", "year": 2016, "topic": "Curriculum", "thesis": "Knowledge enables critical thinking", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "curriculum; learning; knowledge; enables; critical; thinking", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 76, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Peak", "author": "Anders Ericsson and Robert Pool", "authorSort": "ericsson", "year": 2016, "topic": "Expertise", "thesis": "Deliberate practice builds mastery", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "expertise; learning; deliberate; practice; builds; mastery", "influence": 4, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 77, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Talent Code", "author": "Daniel Coyle", "authorSort": "coyle", "year": 2009, "topic": "Skill", "thesis": "Deep practice accelerates improvement", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "skill; learning; practice; accelerates; improvement", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 78, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Range", "author": "David Epstein", "authorSort": "epstein", "year": 2019, "topic": "Expertise", "thesis": "Generalists excel in complexity", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;6;8", "keywords": "expertise; learning; generalists; complexity", "influence": 4, "bridge": 5, "practicality": 4, "senior": 4, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 79, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Moonwalking with Einstein", "author": "Joshua Foer", "authorSort": "foer", "year": 2011, "topic": "Memory", "thesis": "Memory skills are trainable", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "memory; learning; skills; trainable", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 80, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Ultralearning", "author": "Scott Young", "authorSort": "young", "year": 2019, "topic": "Learning", "thesis": "Self-directed learning scales rapidly", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "learning; directed; scales; rapidly", "influence": 3, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 81, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Mindset", "author": "Carol Dweck", "authorSort": "dweck", "year": 2006, "topic": "Motivation", "thesis": "Beliefs affect performance", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "motivation; learning; beliefs; affect; performance", "influence": 3, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 82, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Grit", "author": "Angela Duckworth", "authorSort": "duckworth", "year": 2016, "topic": "Achievement", "thesis": "Persistence predicts success", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "achievement; learning; persistence; predicts; success", "influence": 4, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 83, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Drive", "author": "Daniel Pink", "authorSort": "pink", "year": 2009, "topic": "Motivation", "thesis": "Autonomy motivates performance", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "motivation; learning; autonomy; motivates; performance", "influence": 3, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 84, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "How Children Succeed", "author": "Paul Tough", "authorSort": "tough", "year": 2012, "topic": "Development", "thesis": "Character influences outcomes", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "development; learning; character; influences; outcomes", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 85, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Gardener and the Carpenter", "author": "Alison Gopnik", "authorSort": "gopnik", "year": 2016, "topic": "Development", "thesis": "Children require cultivation not engineering", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "development; learning; children; require; cultivation; engineering", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 86, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Philosophical Baby", "author": "Alison Gopnik", "authorSort": "gopnik", "year": 2009, "topic": "Development", "thesis": "Children are natural experimenters", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "development; learning; children; natural; experimenters", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 87, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Visible Learning", "author": "John Hattie", "authorSort": "hattie", "year": 2009, "topic": "Evidence", "thesis": "Teaching effects vary dramatically", "difficulty": "Intermediate", "evidence": "Academic / technical", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "evidence; learning; teaching; effects; dramatically", "influence": 5, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 88, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Smartest Kids in the World", "author": "Amanda Ripley", "authorSort": "ripley", "year": 2013, "topic": "Comparative education", "thesis": "High-performing systems differ fundamentally", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;5;6;8;9", "keywords": "comparative education; learning; performing; systems; differ; fundamentally", "influence": 4, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 89, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Cleverlands", "author": "Lucy Crehan", "authorSort": "crehan", "year": 2016, "topic": "International systems", "thesis": "Successful systems share principles", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "international systems; learning; successful; systems; principles", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 90, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Battle Hymn of the Tiger Mother", "author": "Amy Chua", "authorSort": "chua", "year": 2011, "topic": "Educational culture", "thesis": "Cultures define achievement differently", "difficulty": "Introductory", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "educational culture; learning; cultures; define; achievement; differently", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 5, "color": "#06B6D4"}, {"id": 91, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Case Against Education", "author": "Bryan Caplan", "authorSort": "caplan", "year": 2018, "topic": "Economics", "thesis": "Education mostly signals ability", "difficulty": "Intermediate", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "economics; learning; education; mostly; signals; ability", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 5, "color": "#06B6D4"}, {"id": 92, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Learning Trap", "author": "James Callender", "authorSort": "callender", "year": 2017, "topic": "Policy", "thesis": "Education can reproduce inequality", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "policy; learning; education; reproduce; inequality", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 3, "color": "#06B6D4"}, {"id": 93, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Meritocracy Trap", "author": "Daniel Markovits", "authorSort": "markovits", "year": 2019, "topic": "Institutions", "thesis": "Meritocracy creates new elites", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "institutions; learning; meritocracy; creates; elites", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 4, "color": "#06B6D4"}, {"id": 94, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Excellent Sheep", "author": "William Deresiewicz", "authorSort": "deresiewicz", "year": 2014, "topic": "Higher education", "thesis": "Elite schools optimize conformity", "difficulty": "Intermediate", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "higher education; learning; schools; optimize; conformity", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 4, "color": "#06B6D4"}, {"id": 95, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Cult of Smart", "author": "Fredrik deBoer", "authorSort": "deboer", "year": 2020, "topic": "Ability", "thesis": "Talent differs more than admitted", "difficulty": "Intermediate", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "ability; learning; talent; differs; admitted", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 5, "color": "#06B6D4"}, {"id": 96, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Successful Aging", "author": "Daniel Levitin", "authorSort": "levitin", "year": 2020, "topic": "Aging", "thesis": "Many declines are modifiable", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "5;8;9", "keywords": "aging; declines; modifiable", "influence": 4, "bridge": 5, "practicality": 5, "senior": 5, "ai": 1, "education": 4, "controversy": 1, "color": "#D6A100"}, {"id": 97, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Aging Brain", "author": "Timothy Salthouse", "authorSort": "salthouse", "year": 2010, "topic": "Cognition", "thesis": "Aging changes processing speed first", "difficulty": "Intermediate", "evidence": "Academic / technical", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "cognition; aging; changes; processing", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 98, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Keep Sharp", "author": "Sanjay Gupta", "authorSort": "gupta", "year": 2021, "topic": "Brain health", "thesis": "Lifestyle influences brain aging", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "brain health; aging; lifestyle; influences", "influence": 3, "bridge": 4, "practicality": 5, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 99, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Secret Life of the Grown-Up Brain", "author": "Barbara Strauch", "authorSort": "strauch", "year": 2010, "topic": "Neuroscience", "thesis": "Middle age brings strengths too", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "neuroscience; aging; middle; brings; strengths", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 100, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Reserve", "author": "Kevin Mitchell", "authorSort": "mitchell", "year": 2023, "topic": "Cognitive reserve", "thesis": "Brain resilience is partly built", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "cognitive reserve; aging; resilience; partly", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 101, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Super Agers", "author": "Eric Topol", "authorSort": "topol", "year": 2023, "topic": "Longevity", "thesis": "Healthy aging increasingly achievable", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "longevity; aging; healthy; increasingly; achievable", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 102, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Longevity Imperative", "author": "Andrew Scott", "authorSort": "scott", "year": 2024, "topic": "Aging", "thesis": "Longer lives require new strategies", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "aging; longer; require; strategies", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 103, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Generations", "author": "Jean Twenge", "authorSort": "twenge", "year": 2023, "topic": "Generations", "thesis": "Technology shapes cohort psychology", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "generations; aging; technology; shapes; cohort; psychology", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 104, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "iGen", "author": "Jean Twenge", "authorSort": "twenge", "year": 2017, "topic": "Digital youth", "thesis": "Smartphones altered adolescence", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "digital youth; aging; smartphones; altered; adolescence", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 105, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Fourth Turning", "author": "William Strauss and Neil Howe", "authorSort": "strauss", "year": 1997, "topic": "Generations", "thesis": "History follows recurring cycles", "difficulty": "Intermediate", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "generations; aging; history; follows; recurring; cycles", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 5, "color": "#D6A100"}, {"id": 106, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "A Generation of Sociopaths", "author": "Bruce Cannon Gibney", "authorSort": "gibney", "year": 2017, "topic": "Generations", "thesis": "Cohorts shape political outcomes", "difficulty": "Intermediate", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "generations; aging; cohorts; political; outcomes", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 5, "color": "#D6A100"}, {"id": 107, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Shallows", "author": "Nicholas Carr", "authorSort": "carr", "year": 2010, "topic": "Internet", "thesis": "Technology alters attention patterns", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "4;5;9", "keywords": "internet; aging; technology; alters; attention; patterns", "influence": 3, "bridge": 3, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 108, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Alone Together", "author": "Sherry Turkle", "authorSort": "turkle", "year": 2011, "topic": "Technology", "thesis": "Connectivity can increase isolation", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "technology; aging; connectivity; increase; isolation", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 109, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Reclaiming Conversation", "author": "Sherry Turkle", "authorSort": "turkle", "year": 2015, "topic": "Communication", "thesis": "Conversation supports development", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "communication; aging; conversation; supports; development", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 110, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Anxious Generation", "author": "Jonathan Haidt", "authorSort": "haidt", "year": 2024, "topic": "Smartphones", "thesis": "Digital childhood changed development", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;8;9", "keywords": "smartphones; aging; digital; childhood; changed; development", "influence": 3, "bridge": 3, "practicality": 4, "senior": 5, "ai": 1, "education": 4, "controversy": 4, "color": "#D6A100"}, {"id": 111, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Together", "author": "Vivek Murthy", "authorSort": "murthy", "year": 2020, "topic": "Loneliness", "thesis": "Connection is a health necessity", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "loneliness; aging; connection; health; necessity", "influence": 3, "bridge": 4, "practicality": 5, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 112, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Loneliness", "author": "John Cacioppo", "authorSort": "cacioppo", "year": 2008, "topic": "Social neuroscience", "thesis": "Loneliness affects mind and body", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "social neuroscience; aging; loneliness; affects", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 113, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Bowling Alone", "author": "Robert Putnam", "authorSort": "putnam", "year": 2000, "topic": "Society", "thesis": "Social capital has declined", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "society; aging; social; capital; declined", "influence": 5, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 114, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "From Strength to Strength", "author": "Arthur Brooks", "authorSort": "brooks", "year": 2022, "topic": "Aging", "thesis": "Priorities should evolve with age", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "aging; priorities; should; evolve", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 115, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Happiness Curve", "author": "Jonathan Rauch", "authorSort": "rauch", "year": 2018, "topic": "Well-being", "thesis": "Satisfaction increases after midlife", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "well-being; aging; satisfaction; increases; midlife", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 116, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Stumbling on Happiness", "author": "Daniel Gilbert", "authorSort": "gilbert", "year": 2006, "topic": "Cognition", "thesis": "Humans mispredict future happiness", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "cognition; aging; humans; mispredict; future; happiness", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 117, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Adult Development of Human Intelligence", "author": "K. Warner Schaie", "authorSort": "schaie", "year": 1996, "topic": "Development", "thesis": "Intelligence changes unevenly with age", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Deepening", "relatedClusters": "5;6;8;9", "keywords": "development; aging; intelligence; changes; unevenly", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 118, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Life-Span Development", "author": "John Santrock", "authorSort": "santrock", "year": 1983, "topic": "Development", "thesis": "Growth continues throughout life", "difficulty": "Intermediate", "evidence": "Academic / technical", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "development; aging; growth; continues; throughout", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 119, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Extended Phenotype", "author": "Richard Dawkins", "authorSort": "dawkins", "year": 1982, "topic": "Evolution", "thesis": "Genes influence environments beyond bodies", "difficulty": "Advanced", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "1;5;6;8", "keywords": "evolution; influence; environments; beyond; bodies", "influence": 5, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 120, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Origins of Virtue", "author": "Matt Ridley", "authorSort": "ridley", "year": 1996, "topic": "Cooperation", "thesis": "Cooperation emerges through evolution", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "cooperation; evolution; emerges; through", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 121, "cluster": 1, "clusterName": "Evolution, Adaptation, and Human Nature", "title": "The Moral Animal", "author": "Robert Wright", "authorSort": "wright", "year": 1994, "topic": "Evolutionary psychology", "thesis": "Evolution explains much human behavior", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;5;6;8", "keywords": "evolutionary psychology; evolution; explains; behavior", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#5FA23B"}, {"id": 122, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Nudge", "author": "Richard Thaler and Cass Sunstein", "authorSort": "thaler", "year": 2008, "topic": "Behavioral economics", "thesis": "Choice architecture influences decisions", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "2;3;4;8", "keywords": "behavioral economics; decision making; choice; architecture; influences; decisions", "influence": 5, "bridge": 4, "practicality": 5, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 123, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Misbehaving", "author": "Richard Thaler", "authorSort": "thaler", "year": 2015, "topic": "Behavioral economics", "thesis": "Humans violate economic assumptions", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;3;4;8", "keywords": "behavioral economics; decision making; humans; violate; economic; assumptions", "influence": 3, "bridge": 4, "practicality": 3, "senior": 2, "ai": 1, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 124, "cluster": 2, "clusterName": "Decision Making, Risk, and Prediction", "title": "Prediction Machines", "author": "Ajay Agrawal, Joshua Gans, and Avi Goldfarb", "authorSort": "agrawal", "year": 2018, "topic": "AI economics", "thesis": "AI reduces prediction costs", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;4;6", "keywords": "ai economics; decision making; reduces; prediction", "influence": 3, "bridge": 3, "practicality": 3, "senior": 2, "ai": 5, "education": 2, "controversy": 1, "color": "#2563EB"}, {"id": 125, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "Mostly Harmless Econometrics", "author": "Joshua Angrist and Jörn-Steffen Pischke", "authorSort": "angrist", "year": 2009, "topic": "Causal inference", "thesis": "Causal inference requires careful design", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Deepening", "relatedClusters": "2;3;4", "keywords": "causal inference; causality; causal; inference; requires; careful", "influence": 3, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 126, "cluster": 3, "clusterName": "Causality, Inference, and Data", "title": "Causal Inference: The Mixtape", "author": "Scott Cunningham", "authorSort": "cunningham", "year": 2021, "topic": "Causal inference", "thesis": "Modern causal methods explained simply", "difficulty": "Advanced", "evidence": "Academic / technical", "priority": "Core", "relatedClusters": "2;3;4", "keywords": "causal inference; causality; modern; causal; methods; explained", "influence": 4, "bridge": 3, "practicality": 3, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#8B5CF6"}, {"id": 127, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Linked", "author": "Albert-László Barabási", "authorSort": "barabási", "year": 2002, "topic": "Networks", "thesis": "Networks govern complex systems", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "3;4;5;7", "keywords": "networks; information; govern; complex; systems", "influence": 4, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 128, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Six Degrees", "author": "Duncan Watts", "authorSort": "watts", "year": 2003, "topic": "Networks", "thesis": "Small-world networks shape society", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "networks; information; society", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 129, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "The Master Algorithm", "author": "Pedro Domingos", "authorSort": "domingos", "year": 2015, "topic": "Machine learning", "thesis": "Machine learning seeks unifying principles", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "machine learning; information; machine; learning; unifying; principles", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 5, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 130, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "Life 3.0", "author": "Max Tegmark", "authorSort": "tegmark", "year": 2017, "topic": "AI futures", "thesis": "AI may transform civilization", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "ai futures; information; transform; civilization", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 5, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 131, "cluster": 4, "clusterName": "Information, Complexity, and Computation", "title": "The Recursive Mind", "author": "Michael Corballis", "authorSort": "corballis", "year": 2011, "topic": "Cognition", "thesis": "Recursion enabled human cognition", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "3;4;5;7", "keywords": "cognition; information; recursion; enabled", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 4, "education": 1, "controversy": 1, "color": "#F97316"}, {"id": 132, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "The Organized Mind", "author": "Daniel Levitin", "authorSort": "levitin", "year": 2014, "topic": "Cognition", "thesis": "Modern environments overwhelm cognition", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "cognition; neuroscience and cognition; modern; environments; overwhelm", "influence": 3, "bridge": 5, "practicality": 3, "senior": 4, "ai": 1, "education": 4, "controversy": 1, "color": "#14B8A6"}, {"id": 133, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Thinking in Pictures", "author": "Temple Grandin", "authorSort": "grandin", "year": 1995, "topic": "Neurodiversity", "thesis": "Different minds process differently", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "1;4;5;8;9", "keywords": "neurodiversity; neuroscience and cognition; different; process; differently", "influence": 3, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 134, "cluster": 5, "clusterName": "Neuroscience and Cognition", "title": "Phantoms in the Brain", "author": "V. S. Ramachandran", "authorSort": "ramachandran", "year": 1998, "topic": "Neurology", "thesis": "Neurological disorders reveal mind structure", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "1;4;5;8;9", "keywords": "neurology; neuroscience and cognition; neurological; disorders; reveal; structure", "influence": 4, "bridge": 5, "practicality": 3, "senior": 3, "ai": 1, "education": 2, "controversy": 1, "color": "#14B8A6"}, {"id": 135, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "The Great Escape", "author": "Angus Deaton", "authorSort": "deaton", "year": 2013, "topic": "Economic history", "thesis": "Prosperity transformed human life", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "1;2;6;7;9", "keywords": "economic history; civilization; prosperity; transformed", "influence": 4, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 136, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "The Rise and Fall of American Growth", "author": "Robert Gordon", "authorSort": "gordon", "year": 2016, "topic": "Economic history", "thesis": "Innovation changed living standards dramatically", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "economic history; civilization; innovation; changed; living; standards", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 137, "cluster": 6, "clusterName": "Civilization, Culture, and History", "title": "The Great Leveler", "author": "Walter Scheidel", "authorSort": "scheidel", "year": 2017, "topic": "Inequality", "thesis": "Inequality falls through disruptions", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;2;6;7;9", "keywords": "inequality; civilization; through; disruptions", "influence": 3, "bridge": 5, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#F43F5E"}, {"id": 138, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "Pale Blue Dot", "author": "Carl Sagan", "authorSort": "sagan", "year": 1994, "topic": "Astronomy", "thesis": "Humanity occupies a tiny cosmic stage", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "astronomy; scientific worldviews and science communication; humanity; occupies; cosmic", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 139, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "The Fabric of Reality", "author": "David Deutsch", "authorSort": "deutsch", "year": 1997, "topic": "Physics and computation", "thesis": "Reality links computation and physics", "difficulty": "Advanced", "evidence": "Public synthesis", "priority": "Core", "relatedClusters": "1;4;6;7", "keywords": "physics and computation; scientific worldviews and science communication; reality; computation; physics", "influence": 4, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 140, "cluster": 7, "clusterName": "Scientific Worldviews and Science Communication", "title": "The Greatest Show on Earth", "author": "Richard Dawkins", "authorSort": "dawkins", "year": 2009, "topic": "Evolution", "thesis": "Evidence overwhelmingly supports evolution", "difficulty": "Intermediate", "evidence": "Public synthesis", "priority": "Expansion", "relatedClusters": "1;4;6;7", "keywords": "evolution; scientific worldviews and science communication; evidence; overwhelmingly; supports", "influence": 3, "bridge": 4, "practicality": 2, "senior": 2, "ai": 1, "education": 1, "controversy": 1, "color": "#A16207"}, {"id": 141, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "The Checklist Manifesto", "author": "Atul Gawande", "authorSort": "gawande", "year": 2009, "topic": "Training systems", "thesis": "Simple systems improve performance", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "training systems; learning; simple; systems; improve; performance", "influence": 3, "bridge": 5, "practicality": 5, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 142, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "How Experts Think", "author": "William Sullivan", "authorSort": "sullivan", "year": 2005, "topic": "Expertise", "thesis": "Expertise differs from knowledge", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "expertise; learning; differs; knowledge", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 143, "cluster": 8, "clusterName": "Learning, Development, and Education", "title": "Apprenticeship Patterns", "author": "Dave Hoover and Adewale Oshineye", "authorSort": "hoover", "year": 2009, "topic": "Professional learning", "thesis": "Professional learning follows stages", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "2;5;6;8;9", "keywords": "professional learning; learning; professional; follows; stages", "influence": 3, "bridge": 5, "practicality": 4, "senior": 3, "ai": 1, "education": 5, "controversy": 1, "color": "#06B6D4"}, {"id": 144, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Good Life", "author": "Robert Waldinger and Marc Schulz", "authorSort": "waldinger", "year": 2023, "topic": "Well-being", "thesis": "Relationships predict lifelong well-being", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Core", "relatedClusters": "5;8;9", "keywords": "well-being; aging; relationships; predict; lifelong", "influence": 5, "bridge": 5, "practicality": 5, "senior": 5, "ai": 1, "education": 4, "controversy": 1, "color": "#D6A100"}, {"id": 145, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Aging Well", "author": "George Vaillant", "authorSort": "vaillant", "year": 2002, "topic": "Aging", "thesis": "Adaptation predicts successful aging", "difficulty": "Intermediate", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "aging; adaptation; predicts; successful", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 1, "color": "#D6A100"}, {"id": 146, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "The Second Mountain", "author": "David Brooks", "authorSort": "brooks", "year": 2019, "topic": "Life transitions", "thesis": "Meaning shifts across life stages", "difficulty": "Intermediate", "evidence": "Argumentative / debated", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "life transitions; aging; meaning; shifts; across; stages", "influence": 3, "bridge": 4, "practicality": 4, "senior": 5, "ai": 1, "education": 2, "controversy": 4, "color": "#D6A100"}, {"id": 147, "cluster": 9, "clusterName": "Aging, Generations, and Life-Course Adaptation", "title": "Younger Next Year", "author": "Chris Crowley and Henry Lodge", "authorSort": "crowley", "year": 2004, "topic": "Healthy aging", "thesis": "Physical activity affects aging", "difficulty": "Introductory", "evidence": "Research-grounded", "priority": "Expansion", "relatedClusters": "5;6;8;9", "keywords": "healthy aging; aging; physical; activity; affects", "influence": 3, "bridge": 4, "practicality": 5, "senior": 5, "ai": 1, "education": 2, "controversy": 3, "color": "#D6A100"}], "edges": [{"source": 15, "target": 19, "weight": 0.686, "sameCluster": true, "shared": "decision, forecasting, making, prediction, risk"}, {"source": 46, "target": 134, "weight": 0.63, "sameCluster": true, "shared": "disorders, neurology, neuroscience, reveal"}, {"source": 114, "target": 145, "weight": 0.63, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 4, "target": 120, "weight": 0.621, "sameCluster": true, "shared": "adaptation, emerges, evolution, nature"}, {"source": 14, "target": 17, "weight": 0.621, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 122, "target": 123, "weight": 0.592, "sameCluster": true, "shared": "behavioral, decision, economics, making, prediction"}, {"source": 11, "target": 120, "weight": 0.574, "sameCluster": true, "shared": "adaptation, cooperation, evolution, nature"}, {"source": 31, "target": 43, "weight": 0.574, "sameCluster": true, "shared": "complexity, computation, information, theory"}, {"source": 96, "target": 114, "weight": 0.574, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 96, "target": 145, "weight": 0.574, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 127, "target": 128, "weight": 0.574, "sameCluster": true, "shared": "complexity, computation, information, networks"}, {"source": 0, "target": 2, "weight": 0.559, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 81, "target": 83, "weight": 0.559, "sameCluster": true, "shared": "development, motivation, performance"}, {"source": 0, "target": 3, "weight": 0.55, "sameCluster": true, "shared": "adaptation, evolution, genes, nature"}, {"source": 2, "target": 9, "weight": 0.55, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 2, "target": 120, "weight": 0.55, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 15, "target": 17, "weight": 0.55, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 17, "target": 19, "weight": 0.55, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 17, "target": 124, "weight": 0.55, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 31, "target": 130, "weight": 0.55, "sameCluster": true, "shared": "civilization, complexity, computation, information"}, {"source": 104, "target": 110, "weight": 0.55, "sameCluster": true, "shared": "adaptation, aging, digital, generations, life-course"}, {"source": 115, "target": 144, "weight": 0.547, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, well-being"}, {"source": 117, "target": 118, "weight": 0.547, "sameCluster": true, "shared": "adaptation, aging, development, generations, life-course"}, {"source": 0, "target": 119, "weight": 0.53, "sameCluster": true, "shared": "adaptation, evolution, genes, nature"}, {"source": 5, "target": 13, "weight": 0.53, "sameCluster": true, "shared": "adaptation, evolution, morality, nature"}, {"source": 28, "target": 30, "weight": 0.53, "sameCluster": true, "shared": "causality, data, inference, statistics"}, {"source": 34, "target": 39, "weight": 0.53, "sameCluster": true, "shared": "complex, complexity, computation, information"}, {"source": 102, "target": 114, "weight": 0.53, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 102, "target": 145, "weight": 0.53, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 125, "target": 126, "weight": 0.53, "sameCluster": true, "shared": "causal, causality, data, inference"}, {"source": 1, "target": 2, "weight": 0.505, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 8, "target": 121, "weight": 0.505, "sameCluster": true, "shared": "adaptation, behavior, evolution, evolutionary, nature"}, {"source": 15, "target": 21, "weight": 0.505, "sameCluster": true, "shared": "decision, making, prediction, risk, skill"}, {"source": 54, "target": 61, "weight": 0.505, "sameCluster": true, "shared": "civilization, culture, shaped"}, {"source": 55, "target": 58, "weight": 0.505, "sameCluster": true, "shared": "civilization, culture, institutions"}, {"source": 97, "target": 117, "weight": 0.505, "sameCluster": true, "shared": "adaptation, aging, changes, generations, life-course"}, {"source": 98, "target": 111, "weight": 0.505, "sameCluster": true, "shared": "adaptation, aging, generations, health, life-course"}, {"source": 101, "target": 147, "weight": 0.505, "sameCluster": true, "shared": "adaptation, aging, generations, healthy, life-course"}, {"source": 103, "target": 108, "weight": 0.505, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, technology"}, {"source": 109, "target": 117, "weight": 0.505, "sameCluster": true, "shared": "adaptation, aging, development, generations, life-course"}, {"source": 123, "target": 124, "weight": 0.505, "sameCluster": true, "shared": "decision, economics, making, prediction, risk"}, {"source": 12, "target": 13, "weight": 0.494, "sameCluster": true, "shared": "adaptation, evolution, nature, predates"}, {"source": 14, "target": 15, "weight": 0.494, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 14, "target": 19, "weight": 0.494, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 14, "target": 124, "weight": 0.494, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 16, "target": 17, "weight": 0.494, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 17, "target": 18, "weight": 0.494, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 17, "target": 22, "weight": 0.494, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 34, "target": 127, "weight": 0.494, "sameCluster": true, "shared": "complex, complexity, computation, information"}, {"source": 37, "target": 40, "weight": 0.494, "sameCluster": true, "shared": "complexity, computation, emergence, information"}, {"source": 39, "target": 127, "weight": 0.494, "sameCluster": true, "shared": "complex, complexity, computation, information"}, {"source": 96, "target": 102, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 97, "target": 116, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 103, "target": 105, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 105, "target": 106, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 105, "target": 114, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 105, "target": 145, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 114, "target": 116, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 116, "target": 145, "weight": 0.494, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 2, "target": 3, "weight": 0.479, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 2, "target": 4, "weight": 0.479, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 2, "target": 13, "weight": 0.479, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 9, "target": 120, "weight": 0.479, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 98, "target": 100, "weight": 0.467, "sameCluster": true, "shared": "adaptation, aging, brain, generations, life-course"}, {"source": 103, "target": 107, "weight": 0.467, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, technology"}, {"source": 107, "target": 108, "weight": 0.467, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, technology"}, {"source": 109, "target": 110, "weight": 0.467, "sameCluster": true, "shared": "adaptation, aging, development, generations, life-course"}, {"source": 109, "target": 118, "weight": 0.467, "sameCluster": true, "shared": "adaptation, aging, development, generations, life-course"}, {"source": 110, "target": 117, "weight": 0.467, "sameCluster": true, "shared": "adaptation, aging, development, generations, life-course"}, {"source": 122, "target": 124, "weight": 0.467, "sameCluster": true, "shared": "decision, economics, making, prediction, risk"}, {"source": 32, "target": 37, "weight": 0.463, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 33, "target": 131, "weight": 0.463, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 45, "target": 51, "weight": 0.463, "sameCluster": true, "shared": "consciousness, neuroscience"}, {"source": 71, "target": 79, "weight": 0.463, "sameCluster": true, "shared": "development, memory"}, {"source": 78, "target": 142, "weight": 0.463, "sameCluster": true, "shared": "development, expertise"}, {"source": 103, "target": 106, "weight": 0.463, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 3, "target": 119, "weight": 0.45, "sameCluster": true, "shared": "adaptation, evolution, genes, nature"}, {"source": 4, "target": 8, "weight": 0.45, "sameCluster": true, "shared": "adaptation, behavior, evolution, nature"}, {"source": 4, "target": 121, "weight": 0.45, "sameCluster": true, "shared": "adaptation, behavior, evolution, nature"}, {"source": 14, "target": 16, "weight": 0.45, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 14, "target": 18, "weight": 0.45, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 14, "target": 22, "weight": 0.45, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 15, "target": 124, "weight": 0.45, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 19, "target": 124, "weight": 0.45, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 29, "target": 30, "weight": 0.45, "sameCluster": true, "shared": "causality, data, inference, uncertainty"}, {"source": 34, "target": 40, "weight": 0.45, "sameCluster": true, "shared": "complexity, computation, emerges, information"}, {"source": 73, "target": 74, "weight": 0.45, "sameCluster": true, "shared": "development, teaching"}, {"source": 96, "target": 105, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 96, "target": 116, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 97, "target": 114, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 97, "target": 145, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 98, "target": 114, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 98, "target": 145, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 105, "target": 116, "weight": 0.45, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 20, "target": 24, "weight": 0.435, "sameCluster": true, "shared": "decision, making, prediction, risk, uncertainty"}, {"source": 23, "target": 122, "weight": 0.435, "sameCluster": true, "shared": "decision, decisions, making, prediction, risk"}, {"source": 99, "target": 112, "weight": 0.435, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, neuroscience"}, {"source": 110, "target": 118, "weight": 0.435, "sameCluster": true, "shared": "adaptation, aging, development, generations, life-course"}, {"source": 111, "target": 112, "weight": 0.435, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, loneliness"}, {"source": 112, "target": 113, "weight": 0.435, "sameCluster": true, "shared": "adaptation, aging, generations, life-course, social"}, {"source": 112, "target": 147, "weight": 0.435, "sameCluster": true, "shared": "adaptation, affects, aging, generations, life-course"}, {"source": 118, "target": 146, "weight": 0.435, "sameCluster": true, "shared": "adaptation, aging, generations, life, life-course"}, {"source": 0, "target": 1, "weight": 0.43, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 36, "target": 38, "weight": 0.43, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 0, "target": 9, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 0, "target": 120, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 3, "target": 9, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 3, "target": 120, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 4, "target": 9, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 9, "target": 13, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 13, "target": 120, "weight": 0.425, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 31, "target": 131, "weight": 0.425, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 32, "target": 131, "weight": 0.425, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 35, "target": 131, "weight": 0.425, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 36, "target": 131, "weight": 0.425, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 37, "target": 131, "weight": 0.425, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 58, "target": 61, "weight": 0.425, "sameCluster": true, "shared": "civilization, culture, institutions"}, {"source": 58, "target": 135, "weight": 0.425, "sameCluster": true, "shared": "civilization, culture, prosperity"}, {"source": 127, "target": 131, "weight": 0.425, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 45, "target": 49, "weight": 0.416, "sameCluster": true, "shared": "consciousness, neuroscience"}, {"source": 48, "target": 52, "weight": 0.416, "sameCluster": true, "shared": "emotion, neuroscience"}, {"source": 49, "target": 51, "weight": 0.416, "sameCluster": true, "shared": "consciousness, neuroscience"}, {"source": 76, "target": 142, "weight": 0.416, "sameCluster": true, "shared": "development, expertise"}, {"source": 85, "target": 86, "weight": 0.416, "sameCluster": true, "shared": "children, development"}, {"source": 15, "target": 16, "weight": 0.414, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 15, "target": 18, "weight": 0.414, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 16, "target": 19, "weight": 0.414, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 16, "target": 124, "weight": 0.414, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 18, "target": 19, "weight": 0.414, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 19, "target": 22, "weight": 0.414, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 28, "target": 125, "weight": 0.414, "sameCluster": true, "shared": "careful, causality, data, inference"}, {"source": 34, "target": 41, "weight": 0.414, "sameCluster": true, "shared": "complexity, computation, emerges, information"}, {"source": 40, "target": 41, "weight": 0.414, "sameCluster": true, "shared": "complexity, computation, emerges, information"}, {"source": 96, "target": 97, "weight": 0.414, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 96, "target": 98, "weight": 0.414, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 97, "target": 105, "weight": 0.414, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 98, "target": 116, "weight": 0.414, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 99, "target": 116, "weight": 0.414, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 135, "target": 136, "weight": 0.403, "sameCluster": true, "shared": "civilization, culture, economic"}, {"source": 0, "target": 4, "weight": 0.383, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 1, "target": 9, "weight": 0.383, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 3, "target": 4, "weight": 0.383, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 3, "target": 13, "weight": 0.383, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 6, "target": 11, "weight": 0.383, "sameCluster": true, "shared": "adaptation, evolution, nature, shaped"}, {"source": 6, "target": 121, "weight": 0.383, "sameCluster": true, "shared": "adaptation, evolution, nature, psychology"}, {"source": 16, "target": 18, "weight": 0.383, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 16, "target": 22, "weight": 0.383, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 18, "target": 22, "weight": 0.383, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 18, "target": 23, "weight": 0.383, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 22, "target": 23, "weight": 0.383, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 25, "target": 30, "weight": 0.383, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 28, "target": 29, "weight": 0.383, "sameCluster": true, "shared": "causality, data, inference, models"}, {"source": 31, "target": 32, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 31, "target": 35, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 31, "target": 36, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 31, "target": 37, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 32, "target": 35, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 32, "target": 36, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 32, "target": 127, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 32, "target": 130, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 35, "target": 36, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 35, "target": 37, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 35, "target": 127, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 35, "target": 130, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 36, "target": 37, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 36, "target": 127, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 37, "target": 130, "weight": 0.383, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 46, "target": 47, "weight": 0.383, "sameCluster": true, "shared": "brain, neurology, neuroscience"}, {"source": 55, "target": 61, "weight": 0.383, "sameCluster": true, "shared": "civilization, culture, institutions"}, {"source": 95, "target": 142, "weight": 0.383, "sameCluster": true, "shared": "development, differs"}, {"source": 97, "target": 98, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 99, "target": 101, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 99, "target": 102, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 99, "target": 103, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 99, "target": 106, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 99, "target": 108, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 101, "target": 102, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 101, "target": 103, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 101, "target": 106, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 101, "target": 108, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 101, "target": 109, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 102, "target": 103, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 102, "target": 106, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 106, "target": 108, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 106, "target": 109, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 108, "target": 109, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 108, "target": 111, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 109, "target": 111, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 111, "target": 113, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 111, "target": 117, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 111, "target": 144, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 113, "target": 117, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 113, "target": 144, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 113, "target": 147, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 117, "target": 144, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 144, "target": 147, "weight": 0.383, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 1, "target": 119, "weight": 0.38, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 20, "target": 22, "weight": 0.358, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 20, "target": 23, "weight": 0.358, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 21, "target": 23, "weight": 0.358, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 23, "target": 24, "weight": 0.358, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 23, "target": 123, "weight": 0.358, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 100, "target": 113, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 100, "target": 144, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 100, "target": 147, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 104, "target": 113, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 104, "target": 144, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 104, "target": 147, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 107, "target": 147, "weight": 0.358, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 76, "target": 78, "weight": 0.352, "sameCluster": true, "shared": "development, expertise"}, {"source": 1, "target": 13, "weight": 0.35, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 25, "target": 26, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 25, "target": 27, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 25, "target": 125, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 25, "target": 126, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 26, "target": 30, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 27, "target": 30, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 30, "target": 125, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 30, "target": 126, "weight": 0.35, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 33, "target": 130, "weight": 0.35, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 34, "target": 130, "weight": 0.35, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 38, "target": 130, "weight": 0.35, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 65, "target": 69, "weight": 0.35, "sameCluster": true, "shared": "communication, shapes, worldviews"}, {"source": 66, "target": 138, "weight": 0.35, "sameCluster": true, "shared": "communication, humanity, worldviews"}, {"source": 68, "target": 139, "weight": 0.35, "sameCluster": true, "shared": "communication, physics, worldviews"}, {"source": 68, "target": 140, "weight": 0.35, "sameCluster": true, "shared": "communication, supports, worldviews"}, {"source": 20, "target": 21, "weight": 0.336, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 20, "target": 123, "weight": 0.336, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 21, "target": 24, "weight": 0.336, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 21, "target": 123, "weight": 0.336, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 24, "target": 123, "weight": 0.336, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 54, "target": 60, "weight": 0.336, "sameCluster": true, "shared": "civilization, culture"}, {"source": 56, "target": 60, "weight": 0.336, "sameCluster": true, "shared": "civilization, culture"}, {"source": 58, "target": 60, "weight": 0.336, "sameCluster": true, "shared": "civilization, culture"}, {"source": 60, "target": 137, "weight": 0.336, "sameCluster": true, "shared": "civilization, culture"}, {"source": 64, "target": 66, "weight": 0.336, "sameCluster": true, "shared": "communication, worldviews"}, {"source": 64, "target": 67, "weight": 0.336, "sameCluster": true, "shared": "communication, worldviews"}, {"source": 70, "target": 73, "weight": 0.336, "sameCluster": true, "shared": "development, retrieval"}, {"source": 74, "target": 87, "weight": 0.336, "sameCluster": true, "shared": "development, teaching"}, {"source": 100, "target": 104, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 100, "target": 107, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 100, "target": 110, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 104, "target": 107, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 104, "target": 115, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 107, "target": 110, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 107, "target": 115, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 110, "target": 115, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 115, "target": 118, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 115, "target": 146, "weight": 0.336, "sameCluster": true, "shared": "adaptation, aging, generations, life-course"}, {"source": 1, "target": 7, "weight": 0.323, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 1, "target": 12, "weight": 0.323, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 7, "target": 12, "weight": 0.323, "sameCluster": true, "shared": "adaptation, evolution, nature"}, {"source": 25, "target": 28, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 25, "target": 29, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 26, "target": 27, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 26, "target": 125, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 26, "target": 126, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 27, "target": 125, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 27, "target": 126, "weight": 0.323, "sameCluster": true, "shared": "causality, data, inference"}, {"source": 33, "target": 34, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 33, "target": 38, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 33, "target": 39, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 33, "target": 40, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 33, "target": 42, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 34, "target": 38, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 38, "target": 39, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 38, "target": 40, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 38, "target": 42, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 39, "target": 40, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 39, "target": 42, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 39, "target": 43, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 40, "target": 42, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 42, "target": 43, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 42, "target": 128, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 42, "target": 129, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 43, "target": 128, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 43, "target": 129, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 128, "target": 129, "weight": 0.323, "sameCluster": true, "shared": "complexity, computation, information"}, {"source": 20, "target": 122, "weight": 0.317, "sameCluster": true, "shared": "decision, making, prediction, risk"}, {"source": 21, "target": 122, "weight": 0.317, "sameCluster": true, "shared": "decision, making, prediction, risk"}], "clusters": {"1": "Evolution, Adaptation, and Human Nature", "2": "Decision Making, Risk, and Prediction", "3": "Causality, Inference, and Data", "4": "Information, Complexity, and Computation", "5": "Neuroscience and Cognition", "6": "Civilization, Culture, and History", "7": "Scientific Worldviews and Science Communication", "8": "Learning, Development, and Education", "9": "Aging, Generations, and Life-Course Adaptation"}, "palette": {"1": "#5FA23B", "2": "#2563EB", "3": "#8B5CF6", "4": "#F97316", "5": "#14B8A6", "6": "#F43F5E", "7": "#A16207", "8": "#06B6D4", "9": "#D6A100"}};
+const svg = document.getElementById("network");
+const detailPanel = document.getElementById("detailPanel");
+const sidebar = document.getElementById("sidebar");
+const searchInput = document.getElementById("searchInput");
+const searchBox = document.getElementById("searchBox");
+const helpToast = document.getElementById("helpToast");
+const listView = document.getElementById("listView");
+const recommendView = document.getElementById("recommendView");
+const NS = "http://www.w3.org/2000/svg";
+
+let selectedId = null, searchTerm = "", mode = "clusters", listSort = {key:"author", dir:1};
+let zoom = 1.0, pan = {x:0,y:0}, nodeSizeMode = 0;
+let width=0, height=0, pointers = new Map(), lastPinchDist = null, dragStart = null, panning = false;
+let dark = localStorage.getItem("bookNetworkDarkMode") === "true";
+if (dark) document.body.classList.add("dark");
+
+function el(name, attrs={}) { const e = document.createElementNS(NS, name); for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); return e; }
+function clamp(v,lo,hi) { return Math.max(lo, Math.min(hi,v)); }
+function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m])); }
+function wrapLabel(text, max=20) {
+  const words = String(text).split(/\s+/), lines=[]; let line="";
+  for (const w of words) { if ((line+" "+w).trim().length > max && line) { lines.push(line); line=w; } else line=(line+" "+w).trim(); }
+  if (line) lines.push(line); return lines.slice(0,2);
+}
+function visibleBook(b) {
+  const term = searchTerm.trim().toLowerCase();
+  if (!term) return true;
+  const hay = `${b.title} ${b.author} ${b.topic} ${b.thesis} ${b.keywords}`.toLowerCase();
+  return hay.includes(term);
+}
+function baseLayout() {
+  width = svg.clientWidth || 900; height = svg.clientHeight || 700;
+  const cx = width*.50 + pan.x, cy = height*.51 + pan.y;
+  const ring = Math.min(width,height) * 0.34 * Math.pow(zoom, 0.58);
+  const clusterRadius = Math.min(width,height) * (width < 900 ? 0.155 : 0.132) * Math.pow(zoom, 0.52);
+  const order = [1,2,3,4,5,6,7,8,9], angle0 = -Math.PI/2;
+  const centers = {};
+  order.forEach((c,k) => { const a = angle0 + k*2*Math.PI/order.length; centers[c] = {x:cx+ring*Math.cos(a), y:cy+ring*Math.sin(a), a}; });
+  const byCluster = {};
+  DATA.books.forEach(b => { if(!byCluster[b.cluster]) byCluster[b.cluster]=[]; byCluster[b.cluster].push(b); });
+  const modeScale = [0.70, 0.92, 1.14][nodeSizeMode];
+  const viewScale = mode === "clusters" ? 0.74 : mode === "names" ? 0.64 : 0.74;
+  const nodeScale = modeScale * viewScale / Math.pow(zoom, 0.34);
+  DATA.books.forEach(b => {
+    const arr = byCluster[b.cluster], idx = arr.findIndex(x => x.id===b.id), n = arr.length;
+    const phi = idx * 2.39996323;
+    const r = clusterRadius * Math.sqrt((idx+.5)/n) * .94;
+    const cc = centers[b.cluster];
+    b.x = cc.x + r*Math.cos(phi + (b.bridge>=5?.20:0));
+    b.y = cc.y + r*Math.sin(phi + (b.influence>=5?.16:0));
+    b.radius = Math.max(4.6, (7 + b.influence*2.3 + b.bridge*1.25) * nodeScale);
+    b.hitRadius = Math.max(34, b.radius + 20);
+  });
+  return {cx,cy,ring,clusterRadius,centers,nodeScale};
+}
+function render() {
+  const L = baseLayout();
+  svg.innerHTML = "";
+  const root = el("g"); svg.appendChild(root);
+
+  Object.entries(L.centers).forEach(([c,cc]) => {
+    const color = DATA.palette[c];
+    root.appendChild(el("circle", {cx:cc.x, cy:cc.y, r:L.clusterRadius*1.22, fill:color, class:"cluster-halo"}));
+    root.appendChild(el("circle", {cx:cc.x, cy:cc.y-L.clusterRadius*1.48, r:14, fill:color}));
+    const num = el("text", {x:cc.x, y:cc.y-L.clusterRadius*1.48+5, "text-anchor":"middle", class:"cluster-number"}); num.textContent=c; root.appendChild(num);
+    const label = el("text", {x:cc.x, y:cc.y-L.clusterRadius*1.27, "text-anchor":"middle", fill:color, class:"cluster-label"});
+    wrapLabel(DATA.clusters[c].replace(" and "," & "), 24).forEach((line,i)=>{ const t=el("tspan",{x:cc.x,dy:i?17:0}); t.textContent=line; label.appendChild(t); });
+    root.appendChild(label);
+  });
+
+  const center = el("rect", {x:L.cx-58,y:L.cy-30,width:116,height:60,rx:16,class:"center-node"}); root.appendChild(center);
+  const ct = el("text", {x:L.cx,y:L.cy-5,class:"center-text"});
+  ct.innerHTML = `<tspan x="${L.cx}" dy="0">Knowledge</tspan><tspan x="${L.cx}" dy="20">Network</tspan>`; root.appendChild(ct);
+
+  const edgeLayer = el("g"); root.appendChild(edgeLayer);
+  DATA.edges.forEach(e => {
+    const s=DATA.books[e.source], t=DATA.books[e.target];
+    if (!visibleBook(s) || !visibleBook(t)) return;
+    const cross = s.cluster !== t.cluster;
+    if (mode === "clusters" && cross && e.weight < .18) return;
+    const mx=(s.x+t.x)/2, my=(s.y+t.y)/2, dx=t.x-s.x, dy=t.y-s.y;
+    const qx=mx-dy*.10, qy=my+dx*.10;
+    const p=el("path", {d:`M ${s.x} ${s.y} Q ${qx} ${qy} ${t.x} ${t.y}`, class:"edge"+(cross?" cross":""), "stroke-width":(.75+e.weight*4)});
+    p.dataset.source=e.source; p.dataset.target=e.target; edgeLayer.appendChild(p);
+  });
+
+  const nodeLayer = el("g"); root.appendChild(nodeLayer);
+  DATA.books.forEach(b => {
+    if (!visibleBook(b)) return;
+    const g=el("g", {"data-id":b.id, class:"book-group"});
+    const hit=el("circle", {cx:b.x,cy:b.y,r:b.hitRadius,class:"node-hit"});
+    const node=el("circle", {cx:b.x,cy:b.y,r:b.radius,fill:b.color,class:"node"});
+    if (selectedId===b.id) node.classList.add("selected");
+    g.appendChild(hit); g.appendChild(node);
+    const labelNeeded = selectedId===b.id || b.priority==="Core" || b.influence>=5 || mode==="names";
+    if (labelNeeded) {
+      const label=el("text", {x:b.x,y:b.y-b.radius-8,"text-anchor":"middle",class:"node-label"});
+      wrapLabel(b.title, 22).forEach((line,i)=>{ const t=el("tspan",{x:b.x,dy:i?13:0}); t.textContent=line.length>26?line.slice(0,24)+"…":line; label.appendChild(t); });
+      g.appendChild(label);
+    }
+    g.addEventListener("pointerdown", ev => {
+      ev.stopPropagation();
+      dragStart = {id:b.id, x:ev.clientX, y:ev.clientY};
+    });
+    g.addEventListener("pointerup", ev => {
+      ev.stopPropagation();
+      if (!dragStart || dragStart.id !== b.id) return;
+      const moved = Math.hypot(ev.clientX-dragStart.x, ev.clientY-dragStart.y);
+      dragStart = null;
+      if (moved < 16) selectBook(b.id, true);
+    });
+    g.addEventListener("click", ev => {
+      ev.stopPropagation();
+      selectBook(b.id, true);
+    });
+    nodeLayer.appendChild(g);
+  });
+  if (selectedId !== null) dimNonNeighbors(selectedId);
+}
+function selectBook(id, fromUser=false) {
+  selectedId=id;
+  const b=DATA.books[id];
+  sidebar.classList.add("open");
+  helpToast.style.display="none";
+  detailPanel.innerHTML = `
+    <h3 class="book-title">${esc(b.title)}</h3>
+    <div class="author">${esc(b.author)}</div>
+    <div class="pill-row"><span class="pill" style="background:${b.color}22;color:${b.color};font-weight:800;">Cluster ${b.cluster}</span><span class="pill">${esc(b.priority)}</span><span class="pill">${b.year}</span></div>
+    <div class="meta-list">
+      ${meta("⚙","Cluster",`${b.cluster}. ${esc(b.clusterName)}`)}
+      ${meta("📘","Topic",esc(b.topic))}
+      ${meta("✍","Thesis",esc(b.thesis))}
+      ${meta("🧭","Difficulty",esc(b.difficulty))}
+      ${meta("🔬","Evidence Level",esc(b.evidence))}
+      ${meta("★","Influence Score",`${b.influence} / 5`)}
+      ${meta("🔗","Bridge Score",`${b.bridge} / 5`)}
+      ${meta("🛠","Practicality Score",`${b.practicality} / 5`)}
+      ${meta("👥","Senior Reader Relevance",`${b.senior} / 5`)}
+      ${meta("🏷","Keywords",esc(b.keywords))}
+      ${meta("🕸","Related Clusters",esc(b.relatedClusters))}
+    </div>`;
+  render();
+  if (fromUser) tutorialAction("node");
+}
+function meta(icon,label,value) { return `<div class="meta"><div class="meta-icon">${icon}</div><div><label>${label}</label><div class="value">${value}</div></div></div>`; }
+function dimNonNeighbors(id) {
+  const neigh=new Set([String(id)]);
+  DATA.edges.forEach(e=>{ if(e.source===id) neigh.add(String(e.target)); if(e.target===id) neigh.add(String(e.source)); });
+  document.querySelectorAll(".book-group").forEach(g=>{
+    const dim=!neigh.has(g.dataset.id);
+    g.querySelectorAll(".node,.node-label").forEach(x=>x.classList.toggle("dim",dim));
+  });
+  document.querySelectorAll(".edge").forEach(p=>{
+    const on=p.dataset.source==id || p.dataset.target==id;
+    p.classList.toggle("dim",!on);
+  });
+}
+function setMode(m) {
+  mode=m;
+  document.querySelectorAll(".segmented button").forEach(b=>b.classList.toggle("active", b.dataset.mode===m));
+  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.remove("active"));
+  listView.classList.toggle("open", m==="list");
+  recommendView.classList.remove("open");
+  if (m==="list") buildList(); else render();
+  tutorialAction("view");
+}
+function semanticZoom(factor, fromUser=false) {
+  zoom = clamp(zoom * factor, .72, 3.2);
+  render();
+  if (fromUser) tutorialAction("zoom");
+}
+function resetAll() {
+  selectedId = null;
+  zoom = 1;
+  pan = {x:0,y:0};
+  searchTerm = "";
+  searchInput.value = "";
+  mode = "clusters";
+  listView.classList.remove("open");
+  recommendView.classList.remove("open");
+  sidebar.classList.remove("open");
+  detailPanel.innerHTML = '<div class="empty"><div><strong>Select a book</strong>Tap any circle to view details. Use the Names view to show labels for all visible books.</div></div>';
+  document.querySelectorAll(".segmented button").forEach(b=>b.classList.toggle("active", b.dataset.mode==="clusters"));
+  render();
+}
+function buildList() {
+  const key = listSort.key, dir = listSort.dir;
+  const arr=[...DATA.books].sort((a,b)=>{
+    const va = key==="author" ? a.authorSort+a.author : String(a[key]).toLowerCase();
+    const vb = key==="author" ? b.authorSort+b.author : String(b[key]).toLowerCase();
+    return va.localeCompare(vb) * dir;
+  });
+  listView.innerHTML = `<div class="list-head"><div><h2>Books as List</h2><div style="color:var(--muted);font-size:14px;">Tap a column heading to sort. Tap a row to see details.</div></div><button class="secondary" onclick="setMode('clusters')">Close List</button></div>
+  <table class="book-table"><thead><tr>
+    <th data-key="author">Author ${sortMark("author")}</th><th data-key="title">Title ${sortMark("title")}</th><th data-key="cluster">Cluster ${sortMark("cluster")}</th><th data-key="topic">Topic ${sortMark("topic")}</th><th data-key="year">Year ${sortMark("year")}</th>
+  </tr></thead><tbody>` +
+    arr.map(b=>`<tr data-id="${b.id}"><td>${esc(b.author)}</td><td><strong>${esc(b.title)}</strong><br><span style="color:var(--muted)">${esc(b.thesis)}</span></td><td><span class="pill" style="background:${b.color}22;color:${b.color}"> ${b.cluster} </span></td><td>${esc(b.topic)}</td><td>${b.year}</td></tr>`).join("") +
+    `</tbody></table>`;
+  listView.querySelectorAll("th[data-key]").forEach(th=>th.onclick=()=>{ const k=th.dataset.key; if(listSort.key===k) listSort.dir*=-1; else {listSort.key=k; listSort.dir=1;} buildList(); });
+  listView.querySelectorAll("tr[data-id]").forEach(tr=>tr.onclick=()=>{ selectBook(Number(tr.dataset.id), true); listView.classList.remove("open"); mode="clusters"; render(); });
+}
+function sortMark(k) { return listSort.key===k ? (listSort.dir>0 ? "▲" : "▼") : ""; }
+
+function recommendations() { try { return JSON.parse(localStorage.getItem("bookRecommendations") || "[]"); } catch { return []; } }
+function saveRecommendations(items) { localStorage.setItem("bookRecommendations", JSON.stringify(items)); }
+function openRecommendations(example=false) {
+  listView.classList.remove("open");
+  recommendView.classList.add("open");
+  renderRecommendations(example);
+}
+function renderRecommendations(example=false) {
+  const items = recommendations();
+  recommendView.innerHTML = `<div class="list-head"><div><h2>Add a book recommendation</h2><div style="color:var(--muted);font-size:14px;">Do you have a book you like but do not see? Add it here.</div></div><button class="secondary" id="recClose">Close</button></div>
+  <div class="warning">Recommendations are saved in this browser only. Export or email them before exiting if you need to keep them.</div>
+  <div class="recommend">
+    <input id="recTitle" placeholder="Book title" value="${example ? 'I Will Love You Forever' : ''}" />
+    <input id="recAuthor" placeholder="Author" value="${example ? 'Robert Munsch' : ''}" />
+    <button class="primary" id="recAdd">Add Recommendation</button>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+    <button class="secondary" id="recExample">Show example</button>
+    <button class="secondary" id="recDownload">Save CSV</button>
+    <button class="secondary" id="recCopy">Copy list</button>
+    <button class="secondary" id="recEmail">Email list</button>
+    <button class="secondary" id="recClear">Clear</button>
+  </div>
+  <table class="rec-table"><thead><tr><th>Title</th><th>Author</th><th>Added</th></tr></thead><tbody>
+  ${items.map(x=>`<tr><td>${esc(x.title)}</td><td>${esc(x.author)}</td><td>${esc(x.date)}</td></tr>`).join("") || `<tr><td colspan="3" style="color:var(--muted)">No recommendations yet.</td></tr>`}
+  </tbody></table>`;
+  document.getElementById("recClose").onclick=()=>{ recommendView.classList.remove("open"); if(tutorial.classList.contains("open")) flashElement("tutNext"); };
+  document.getElementById("recAdd").onclick=()=> {
+    const title=document.getElementById("recTitle").value.trim(), author=document.getElementById("recAuthor").value.trim();
+    if(!title && !author) return;
+    const arr=recommendations(); arr.push({title, author, date:new Date().toISOString().slice(0,10)}); saveRecommendations(arr); renderRecommendations(); tutorialAction("recommend");
+  };
+  document.getElementById("recExample").onclick=()=>renderRecommendations(true);
+  document.getElementById("recClear").onclick=()=>{ saveRecommendations([]); renderRecommendations(); };
+  document.getElementById("recDownload").onclick=downloadRecommendations;
+  document.getElementById("recCopy").onclick=copyRecommendations;
+  document.getElementById("recEmail").onclick=emailRecommendations;
+}
+function recCSV() {
+  const rows=[["Title","Author","Added"],...recommendations().map(x=>[x.title,x.author,x.date])];
+  return rows.map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n");
+}
+
+async function copyRecommendations() {
+  const text = recCSV();
+  const btn = document.getElementById("recCopy");
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.left = "-9999px";
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+    }
+    if (btn) {
+      const old = btn.textContent;
+      btn.textContent = "Copied";
+      flashElement("recCopy");
+      setTimeout(()=>btn.textContent=old, 1600);
+    }
+  } catch (err) {
+    alert("Copy did not work on this device. Please use Save CSV or Email list instead.");
+  }
+}
+
+function downloadRecommendations() {
+  const blob=new Blob([recCSV()],{type:"text/csv"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="book_recommendations.csv"; a.click(); URL.revokeObjectURL(a.href);
+}
+function emailRecommendations() {
+  const body=encodeURIComponent("Here are my book recommendations:\n\n"+recCSV());
+  window.location.href=`mailto:?subject=Book recommendations&body=${body}`;
+}
+function toggleDark(fromUser=false) {
+  dark=!dark; document.body.classList.toggle("dark",dark); localStorage.setItem("bookNetworkDarkMode", String(dark));
+  document.getElementById("themeBtn").classList.toggle("active", dark);
+  if (fromUser) tutorialAction("dark");
+}
+function updateNodeSizeButton() {
+  const btn = document.getElementById("nodeSizeBtn");
+  btn.classList.remove("size-small","size-medium","size-large","active");
+  if (nodeSizeMode === 0) { btn.classList.add("size-small"); btn.textContent = "●"; btn.title = "Node size: small"; }
+  if (nodeSizeMode === 1) { btn.classList.add("size-medium"); btn.textContent = "●"; btn.title = "Node size: medium"; }
+  if (nodeSizeMode === 2) { btn.classList.add("size-large"); btn.textContent = "●"; btn.title = "Node size: large"; }
+}
+function cycleNodeSize(fromUser=false) {
+  nodeSizeMode = (nodeSizeMode + 1) % 3;
+  updateNodeSizeButton();
+  render();
+  if (fromUser) countPracticeOrFlash();
+}
+
+/* Buttons */
+document.getElementById("zoomIn").onclick=()=>{ semanticZoom(1.22,true); countPracticeOrFlash(); };
+document.getElementById("zoomOut").onclick=()=>{ semanticZoom(.82,true); countPracticeOrFlash(); };
+document.getElementById("fitView").onclick=()=>{ zoom=1; pan={x:0,y:0}; render(); };
+document.getElementById("nodeSizeBtn").onclick=()=>cycleNodeSize(true);
+document.getElementById("resetView").onclick=()=>{ clearManagedAction(); resetAll(); if(tutorial.classList.contains("open")) flashElement("tutNext"); };
+function closeDetailsPanel() {
+  selectedId = null;
+  sidebar.classList.remove("open");
+  detailPanel.innerHTML = '<div class="empty"><div><strong>Select a book</strong>Tap any circle to view details. Use the Names view to show labels for all visible books.</div></div>';
+  render();
+}
+document.getElementById("closePanel").onclick=closeDetailsPanel;
+document.getElementById("searchBtn").onclick=()=>{ searchBox.classList.toggle("open"); searchInput.focus(); };
+document.getElementById("infoBtn").onclick=()=>startTutorial(true);
+document.getElementById("themeBtn").onclick=()=>{ toggleDark(true); countPracticeOrFlash(); };
+document.getElementById("recommendBtn").onclick=()=>openRecommendations(false);
+searchInput.addEventListener("input", e=>{ searchTerm=e.target.value; render(); if(searchTerm.length>=3) tutorialAction("search"); if(searchTerm.length===0 && tutorial.classList.contains("open")) flashElement("tutNext"); });
+document.getElementById("clearSearchBtn").onclick=()=>{ searchInput.value=""; searchTerm=""; render(); if(tutorial.classList.contains("open")) flashElement("tutNext"); };
+document.querySelectorAll(".segmented button").forEach(btn=>btn.onclick=()=>setMode(btn.dataset.mode));
+document.getElementById("navNetwork").onclick=()=>setMode("clusters");
+document.getElementById("navNames").onclick=()=>setMode("names");
+document.getElementById("navList").onclick=()=>setMode("list");
+document.getElementById("navRec").onclick=()=>openRecommendations(false);
+document.getElementById("navHelp").onclick=()=>startTutorial(true);
+document.getElementById("themeBtn").classList.toggle("active", dark);
+
+/* SVG pan/pinch. Node handlers stop propagation, so tap remains reliable. */
+svg.addEventListener("pointerdown", ev=>{
+  svg.setPointerCapture(ev.pointerId);
+  pointers.set(ev.pointerId, {x:ev.clientX,y:ev.clientY});
+  if (pointers.size===1) { dragStart={id:null,x:ev.clientX,y:ev.clientY}; panning = true; }
+  if (pointers.size===2) { const pts=[...pointers.values()]; lastPinchDist=Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y); }
+  svg.classList.add("dragging");
+});
+svg.addEventListener("pointermove", ev=>{
+  if(!pointers.has(ev.pointerId)) return;
+  const prev=pointers.get(ev.pointerId);
+  pointers.set(ev.pointerId, {x:ev.clientX,y:ev.clientY});
+  if(pointers.size===1 && panning) {
+    const dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
+    pan.x += dx; pan.y += dy; render();
+  } else if(pointers.size===2) {
+    const pts=[...pointers.values()];
+    const dist=Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+    if(lastPinchDist) { zoom=clamp(zoom*(dist/lastPinchDist),.72,3.2); render(); tutorialAction("zoom"); }
+    lastPinchDist=dist;
+  }
+});
+function endPointer(ev) { pointers.delete(ev.pointerId); if(pointers.size===0) { svg.classList.remove("dragging"); lastPinchDist=null; dragStart=null; panning=false; } }
+svg.addEventListener("pointerup", endPointer);
+svg.addEventListener("pointercancel", endPointer);
+svg.addEventListener("wheel", ev=>{ ev.preventDefault(); semanticZoom(ev.deltaY<0?1.08:.92,true); }, {passive:false});
+window.addEventListener("resize", render);
+
+function buildLegend() {
+  const holder=document.getElementById("legendDots");
+  Object.keys(DATA.clusters).forEach(c=>{ const d=document.createElement("div"); d.className="cluster-dot"; d.style.background=DATA.palette[c]; d.title=`${c}. ${DATA.clusters[c]}`; holder.appendChild(d); });
+}
+
+/* Tutorial */
+const tutorial = document.getElementById("tutorial");
+const tutCard = document.getElementById("tutorialCard");
+const tutTitle = document.getElementById("tutTitle");
+const tutBody = document.getElementById("tutBody");
+let tutStep = 0, waitingFor = null, practiceCount = 0;
+const steps = [
+  {title:"Welcome: example books to read", body:"This is a tutorial for exploring suggested books. To replay the tutorial, click the ⓘ button. You can tap a circle (node/item) to see a book’s details.", wait:"node", maxPractice:5},
+  {title:"Zoom in and out", body:"You can pinch to zoom, or use the + and − buttons. Zooming in spreads groups apart and makes individual books easier to tap.", wait:null, demo:"pinch", maxPractice:5},
+  {title:"Item sizes", body:"The black dot button changes item size independently of zoom level. Use small, medium, or large nodes depending on hand control and screen size.", wait:null, demo:"sizes", maxPractice:5},
+  {title:"Views", body:"Use <b>CLUSTERS</b> to see connected groups, <b>NAMES</b> to show the names of books, and <b>LIST</b> to see a sortable table alphabetized by author.", wait:null, demo:"views", maxPractice:5},
+  {title:"Search", body:"Use the search bar for an author, title, or keyword. This example searches “gladwell”, then clears the search so the full network returns.", wait:null, demo:"search", maxPractice:5},
+  {title:"Dark mode", body:"The half-moon button changes the colour scheme. You can switch to dark mode and back to light mode.", wait:null, demo:"dark", maxPractice:5},
+  {title:"Add a recommendation", body:"Do you have a book you like but do not see? Use the <b>＋ Add</b> button. Add the title and author, then export or email before exiting if you need to keep the list.", wait:null, demo:"recommend", maxPractice:5},
+  {title:"Close recommendation page", body:"The recommendation page can cover the reset button. Use the <b>Close</b> button on that page before resetting the network.", wait:null, demo:"recommendClose", maxPractice:5},
+  {title:"Reset", body:"The cycle button resets the screen to the main <b>CLUSTERS</b> view. This clears search, closes panels, and returns the zoom to the start.", wait:null, demo:"reset", maxPractice:5},
+  {title:"Information", body:"Summary: ⓘ replays the tutorial; tap a node to see details; ‘+’ and ‘−’ zoom, or pinch to zoom; ● changes node size; tabs show <b>CLUSTERS</b>/<b>NAMES</b>/<b>LIST</b>; LIST can sort and select books; 🔍 searches, and ‘×’ clears; ◐ is dark mode; ‘＋ Add’ is for recommendations; ‘Close’ closes panels; and ↺ resets.", wait:null}
+];
+function startTutorial(force=false) {
+  tutStep=0; tutorial.classList.add("open"); showTutorialStep();
+}
+function showTutorialStep() {
+  const s=steps[tutStep]; waitingFor=s.wait; practiceCount = 0;
+  tutTitle.textContent=s.title;
+  let body = `<p>${s.body}</p>`;
+  if (s.demo==="pinch") body += `<div class="demo-gesture"><div class="finger-dot one"></div><div class="finger-dot two"></div></div><p><button class="secondary" id="demoZoomAuto">Show zoom example</button></p>`;
+  if (s.demo==="sizes") body += `<p><button class="secondary" id="demoSizesAuto">Show item-size example</button></p>`;
+  if (s.demo==="views") body += `<p><button class="secondary" id="demoViews">Show example views</button></p>`;
+  if (s.demo==="search") body += `<p><button class="secondary" id="demoSearch">Show search and clear: gladwell</button></p>`;
+  if (s.demo==="dark") body += `<p><button class="secondary" id="demoDark">Show dark/light example</button></p>`;
+  if (s.demo==="recommend") body += `<p><button class="secondary" id="demoRecommend">Show full recommendation example</button></p>`;
+  if (s.demo==="recommendClose") body += `<p><button class="secondary" id="demoRecommendClose">Open page and show Close button</button></p>`;
+  if (s.demo==="reset") body += `<p><button class="secondary" id="demoReset">Show reset example</button></p>`;
+  tutBody.innerHTML=body;
+  document.getElementById("tutNext").textContent = tutStep === steps.length-1 ? "Finish" : "Next tip";
+  document.getElementById("tutPrev").style.visibility = tutStep === 0 ? "hidden" : "visible";
+  placeTutorial();
+  if (s.demo==="pinch") document.getElementById("demoZoomAuto").onclick=autoZoomExample;
+  if (s.demo==="sizes") document.getElementById("demoSizesAuto").onclick=autoSizeExample;
+  if (s.demo==="views") document.getElementById("demoViews").onclick=autoViewsExample;
+  if (s.demo==="search") document.getElementById("demoSearch").onclick=animateGladwellSearchClear;
+  if (s.demo==="dark") document.getElementById("demoDark").onclick=autoDarkExample;
+  if (s.demo==="recommend") document.getElementById("demoRecommend").onclick=autoRecommendationExample;
+  if (s.demo==="recommendClose") document.getElementById("demoRecommendClose").onclick=autoRecommendCloseExample;
+  if (s.demo==="reset") document.getElementById("demoReset").onclick=autoResetExample;
+}
+function placeTutorial() {
+  const margin = 14;
+  const cardW = Math.min(440, window.innerWidth - 28);
+  const cardH = Math.min(420, window.innerHeight - 28);
+  const positions = [
+    {left:24, top:110},
+    {left:90, top:160},
+    {left:90, top:150},
+    {left:Math.max(14, window.innerWidth/2-220), top:110},
+    {right:24, top:110},
+    {right:24, top:110},
+    {left:Math.max(14, window.innerWidth/2-220), bottom:120},
+    {left:Math.max(14, window.innerWidth/2-220), bottom:120},
+    {left:90, top:260},
+    {left:24, bottom:120}
+  ];
+  const p = positions[tutStep] || positions[0];
+  let left = p.left !== undefined ? p.left : window.innerWidth - (p.right || 24) - cardW;
+  let top = p.top !== undefined ? p.top : window.innerHeight - (p.bottom || 24) - cardH;
+  left = Math.max(margin, Math.min(left, window.innerWidth - cardW - margin));
+  top = Math.max(margin, Math.min(top, window.innerHeight - cardH - margin));
+  tutCard.style.left = `${left}px`;
+  tutCard.style.right = "auto";
+  tutCard.style.top = `${top}px`;
+  tutCard.style.bottom = "auto";
+}
+function tutorialAction(action) {
+  if (!tutorial.classList.contains("open")) return;
+  if (waitingFor === action) nextTutorial();
+}
+function nextTutorial() {
+  if (tutStep < steps.length-1) { tutStep++; showTutorialStep(); }
+  else endTutorial();
+}
+function endTutorial() {
+  tutorial.classList.remove("open");
+}
+document.getElementById("tutNext").onclick=()=>{ clearManagedAction(); nextTutorial(); };
+document.getElementById("tutPrev").onclick=()=>{ clearManagedAction(); if(tutStep>0){ tutStep--; showTutorialStep(); } };
+document.getElementById("tutSkip").onclick=()=>{ clearManagedAction(); endTutorial(); };
+function animateGladwellSearchClear() {
+  const action = beginManagedAction();
+
+  searchBox.classList.add("open");
+  searchInput.focus();
+  searchInput.value = "";
+  searchTerm = "";
+  render();
+
+  const word = "gladwell";
+  let i = 0;
+
+  const typeForward = action.every(() => {
+    i++;
+    searchInput.value = word.slice(0, i);
+    searchTerm = searchInput.value;
+    render();
+
+    if (i >= word.length) {
+      clearInterval(typeForward);
+      actionManager.intervals = actionManager.intervals.filter(x => x !== typeForward);
+
+      action.later(() => {
+        const typeBackward = action.every(() => {
+          i--;
+          searchInput.value = word.slice(0, i);
+          searchTerm = searchInput.value;
+          render();
+
+          if (i <= 0) {
+            clearInterval(typeBackward);
+            actionManager.intervals = actionManager.intervals.filter(x => x !== typeBackward);
+            flashElement("tutNext");
+            action.finish(900);
+          }
+        }, 140);
+      }, 1200);
+    }
+  }, 170);
+}
+
+
+
+/* Managed actions: prevents overlapping demos and accidental double-click command stacking. */
+const actionManager = {
+  token: 0,
+  timers: [],
+  intervals: [],
+  running: false
+};
+
+function clearManagedAction() {
+  actionManager.timers.forEach(clearTimeout);
+  actionManager.intervals.forEach(clearInterval);
+  actionManager.timers = [];
+  actionManager.intervals = [];
+  actionManager.token++;
+  actionManager.running = false;
+  document.body.classList.remove("action-running");
+}
+
+function beginManagedAction() {
+  clearManagedAction();
+  const token = actionManager.token;
+  actionManager.running = true;
+  document.body.classList.add("action-running");
+
+  return {
+    token,
+    later(fn, ms) {
+      const id = setTimeout(() => {
+        if (actionManager.token === token) fn();
+      }, ms);
+      actionManager.timers.push(id);
+      return id;
+    },
+    every(fn, ms) {
+      const id = setInterval(() => {
+        if (actionManager.token !== token) {
+          clearInterval(id);
+          return;
+        }
+        fn();
+      }, ms);
+      actionManager.intervals.push(id);
+      return id;
+    },
+    finish(ms) {
+      this.later(() => {
+        if (actionManager.token === token) {
+          actionManager.running = false;
+          document.body.classList.remove("action-running");
+          actionManager.timers = [];
+          actionManager.intervals = [];
+        }
+      }, ms);
+    }
+  };
+}
+
+// General double-tap guard for buttons, independent of tutorial demos.
+document.addEventListener("click", (ev) => {
+  const btn = ev.target.closest("button");
+  if (!btn) return;
+
+  const now = Date.now();
+  const last = Number(btn.dataset.lastClick || 0);
+
+  if (now - last < 450) {
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    return;
+  }
+
+  btn.dataset.lastClick = String(now);
+  btn.classList.add("tap-cooldown");
+  setTimeout(() => btn.classList.remove("tap-cooldown"), 300);
+}, true);
+
+function countPracticeOrFlash() {
+  if (!tutorial.classList.contains("open")) return;
+  practiceCount++;
+  const s = steps[tutStep];
+  if (s && s.maxPractice && practiceCount >= s.maxPractice) flashElement("tutNext");
+}
+function flashElement(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  flashElementByNode(el);
+}
+function flashElementByNode(el) {
+  el.classList.remove("flash-attention");
+  void el.offsetWidth;
+  el.classList.add("flash-attention");
+}
+function autoZoomExample() {
+  const action = beginManagedAction();
+  flashElement("zoomIn");
+  action.later(()=>semanticZoom(1.22,false), 1000);
+  action.later(()=>flashElement("zoomIn"), 2200);
+  action.later(()=>semanticZoom(1.22,false), 3200);
+  action.later(()=>flashElement("zoomOut"), 4400);
+  action.later(()=>semanticZoom(.82,false), 5400);
+  action.later(()=>flashElement("tutNext"), 7200);
+  action.finish(7800);
+}
+function autoSizeExample() {
+  const action = beginManagedAction();
+  nodeSizeMode = 0; updateNodeSizeButton(); render();
+  flashElement("nodeSizeBtn");
+  action.later(()=>cycleNodeSize(false), 1200);
+  action.later(()=>flashElement("nodeSizeBtn"), 2400);
+  action.later(()=>cycleNodeSize(false), 3600);
+  action.later(()=>flashElement("nodeSizeBtn"), 4800);
+  action.later(()=>cycleNodeSize(false), 6000);
+  action.later(()=>flashElement("tutNext"), 8200);
+  action.finish(8800);
+}
+function autoViewsExample() {
+  const action = beginManagedAction();
+  setMode("clusters");
+  const clusterBtn = document.querySelector('[data-mode="clusters"]');
+  const namesBtn = document.querySelector('[data-mode="names"]');
+  const listBtn = document.querySelector('[data-mode="list"]');
+  if(clusterBtn) flashElementByNode(clusterBtn);
+
+  action.later(()=>{ if(namesBtn) flashElementByNode(namesBtn); }, 2200);
+  action.later(()=>setMode("names"), 3600);
+
+  action.later(()=>{ if(listBtn) flashElementByNode(listBtn); }, 5800);
+  action.later(()=>setMode("list"), 7200);
+
+  action.later(()=>{
+    listSort={key:"topic",dir:1};
+    buildList();
+    const h=document.querySelector('th[data-key="topic"]');
+    if(h) flashElementByNode(h);
+  }, 9700);
+
+  action.later(()=>{
+    const grit = DATA.books.find(b => b.title.toLowerCase() === "grit");
+    const row = grit ? document.querySelector(`#listView tr[data-id="${grit.id}"]`) : null;
+    if(row){
+      row.scrollIntoView({block:"center", behavior:"smooth"});
+      row.classList.add("flash-attention");
+    }
+  }, 12200);
+
+  action.later(()=>{
+    const grit = DATA.books.find(b => b.title.toLowerCase() === "grit");
+    if(grit){
+      selectBook(grit.id, false);
+      listView.classList.remove("open");
+      mode="clusters";
+      render();
+    }
+  }, 14600);
+
+  action.later(()=>flashElement("closePanel"), 17000);
+  action.later(()=>flashElement("tutNext"), 19600);
+  action.finish(20200);
+}
+function autoDarkExample() {
+  const action = beginManagedAction();
+  flashElement("themeBtn");
+  action.later(()=>{ if (!dark) toggleDark(false); }, 1200);
+  action.later(()=>flashElement("themeBtn"), 2600);
+  action.later(()=>{ if (dark) toggleDark(false); }, 3800);
+  action.later(()=>flashElement("tutNext"), 5900);
+  action.finish(6500);
+}
+function autoRecommendationExample() {
+  const action = beginManagedAction();
+  openRecommendations(false);
+  const title = "I Will Love You Forever";
+  const author = "Robert Munsch";
+  const t = document.getElementById("recTitle");
+  const a = document.getElementById("recAuthor");
+  t.value = ""; a.value = "";
+  let i=0;
+
+  const typeTitle = action.every(()=>{
+    i++; t.value = title.slice(0,i);
+    if(i>=title.length){
+      clearInterval(typeTitle);
+      actionManager.intervals = actionManager.intervals.filter(x => x !== typeTitle);
+      a.focus();
+      let j=0;
+
+      const typeAuthor = action.every(()=>{
+        j++; a.value = author.slice(0,j);
+        if(j>=author.length){
+          clearInterval(typeAuthor);
+          actionManager.intervals = actionManager.intervals.filter(x => x !== typeAuthor);
+          action.later(()=>flashElement("recAdd"),900);
+          action.later(()=>{ const add=document.getElementById("recAdd"); if(add) add.click(); },2300);
+          action.later(()=>flashElement("recDownload"),4300);
+          action.later(()=>flashElement("recEmail"),6500);
+          action.later(()=>flashElement("recClear"),8700);
+          action.later(()=>{ const btn=document.getElementById("recClear"); if(btn) btn.click(); },10900);
+          action.later(()=>flashElement("tutNext"),13200);
+          action.later(()=>flashElement("tutNext"),14500);
+          action.finish(15100);
+        }
+      }, 85);
+    }
+  }, 85);
+}
+
+function autoResetExample() {
+  const action = beginManagedAction();
+  recommendView.classList.remove("open");
+  listView.classList.remove("open");
+  zoom = 1.9;
+  pan = {x:90,y:-70};
+  render();
+  flashElement("resetView");
+  action.later(()=>resetAll(), 1800);
+  action.later(()=>flashElement("tutNext"), 3900);
+  action.finish(4500);
+}
+
+function autoRecommendCloseExample() {
+  const action = beginManagedAction();
+  openRecommendations(false);
+  const t = document.getElementById("recTitle");
+  const a = document.getElementById("recAuthor");
+  if(t) t.value = "";
+  if(a) a.value = "";
+  action.later(()=>flashElement("recClose"), 1200);
+  action.later(()=>{ const c=document.getElementById("recClose"); if(c) c.click(); }, 3200);
+  action.later(()=>flashElement("tutNext"), 5200);
+  action.finish(5800);
+}
+
+buildLegend(); updateNodeSizeButton(); render(); setTimeout(()=>startTutorial(false), 600);
+</script>
+</body>
+</html>
+<!-- v7 mobile-safe tutorial/detail-reset/list-demo patch -->
+
+<!-- USER_TEST_CANDIDATE_NOTES:
+Before testing, host via GitHub Pages or a local HTTP server, not direct iPad Files preview.
+Core tasks: tutorial, tap node, close details, zoom, node size, views, list sorting, search/clear, dark mode, add/copy/export recommendation, reset.
+-->
+
+<!-- NO_OVERLAP_PATCH: tutorial demos use managed timers; buttons have double-tap guard; navigating tutorial cancels pending demo actions. -->
+
+<!-- ALL_TUTORIAL_EXAMPLES_MANAGED_V3: zoom, size, views, search, dark, recommendation, close recommendation, and reset examples all use beginManagedAction(). -->
