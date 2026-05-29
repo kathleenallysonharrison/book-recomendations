@@ -1,0 +1,53 @@
+name: Add GoatCounter analytics
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  patch-index:
+    # The second commit made by this workflow should not trigger another patch run.
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Add GoatCounter snippet to index.html
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          path = Path("index.html")
+          text = path.read_text(encoding="utf-8")
+
+          snippet = '''
+<!-- GoatCounter analytics: anonymous page-view counts -->
+<script data-goatcounter="https://book-recommendations.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+'''
+
+          if "data-goatcounter=" not in text:
+              if "</body>" in text:
+                  text = text.replace("</body>", snippet + "\n</body>", 1)
+              else:
+                  text = text + "\n" + snippet + "\n"
+              path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Commit analytics update
+        run: |
+          if git diff --quiet; then
+            echo "No analytics update needed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Add GoatCounter analytics"
+          git push
